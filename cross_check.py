@@ -30,7 +30,7 @@ SPEC_KEYS = [
 ]
 
 
-def compile_reference() -> None:
+def compile_reference() -> bool:
     """Build quartet_c.exe from quartetchiffre.c."""
     print("Compiling C reference...")
     if EXE.exists():
@@ -42,8 +42,9 @@ def compile_reference() -> None:
     )
     if result.returncode != 0:
         print(f"FAIL: gcc error: {result.stderr}")
-        sys.exit(1)
+        return False
     print("  Compilation successful")
+    return True
 
 
 def run_c_self_test() -> bool:
@@ -81,7 +82,8 @@ def test_full_space() -> bool:
 
 
 def main() -> int:
-    compile_reference()
+    if not compile_reference():
+        return 1
     if not run_c_self_test():
         return 1
     if not test_full_space():

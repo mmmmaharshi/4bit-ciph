@@ -340,7 +340,7 @@ def collect_traces(sut_kind: str, sut_name: str, key: int,
     else:
         raise ValueError(f"unknown SUT kind: {sut_kind}")
 
-    sys.stdout.write(f"    collecting {n_traces} traces (batch={batch}, key=0x{key:016X})... ")
+    sys.stdout.write(f"    collecting {n_traces} traces (batch={batch}, key=0x{_mask_key(key)})... ")
     sys.stdout.flush()
     for i, before, after in run_all():
         d = delta(after, before)
@@ -432,10 +432,15 @@ def run_tvla(sut_kind: str, sut_name: str, n_traces: int, batch: int,
 # Reporting
 # ---------------------------------------------------------------------------
 
+def _mask_key(k: int) -> str:
+    """Last 16 bits of a test key for logs; full keys stay out of stdout."""
+    return f"…{k & 0xFFFF:04X}"
+
+
 def report(result: TVLAResult) -> str:
     out = []
     out.append(f"\n    SUT: {result.sut_name}")
-    out.append(f"    Keys: 0x{result.key_a:016X} vs 0x{result.key_b:016X}")
+    out.append(f"    Keys: 0x{_mask_key(result.key_a)} vs 0x{_mask_key(result.key_b)}")
     out.append(f"    Traces per group: {result.n_traces}")
     out.append(f"    Threshold: |t| < {T_THRESHOLD}")
     out.append("")
@@ -517,8 +522,8 @@ def main() -> int:
     for f in (C_RUNNER_REAL, C_RUNNER_LEAKY):
         try:
             f.unlink()
-        except OSError:
-            pass
+        except OSError as e:
+            print(f"warning: could not remove runner binary: {e}", file=sys.stderr)
 
     print()
     print("=" * 70)
@@ -575,9 +580,9 @@ def main() -> int:
         print("           variation is at the micro-architectural level, not")
         print("           algorithmic. The AST check in test_constant_time.py")
         print("           is the strong claim; the t-test is informational.")
-        # Don't fail the test on micro-architectural variation; the
-        # t-test is honest about its limits. The reviewer can decide.
-        exit_code = 0
+        # Distinct non-zero exit: flagged cipher needs Level 2 follow-up.
+        # The reviewer can still read the report above for the details.
+        exit_code = 3
     else:
         print()
         print("  OUTCOME: methodology broken (neither real nor leaky flagged).")

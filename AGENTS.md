@@ -9,12 +9,12 @@ Operating guide for AI coding agents working in this repository.
 ## Project shape
 
 - One cipher (QUARTET) in two languages, one shared contract.
-  - `cipher.py` — the cipher, single Python source of truth.
-  - `cryptanalysis.py` — analyses (DDT/LAT/SAC/diff/linear/stats/benchmark); imports `cipher`.
-  - `sbox.h` — S-box and inverse, single C source of truth (initializers only).
-  - `quartet.h` — cipher interface and implementation (header-only).
-  - `quartetchiffre.c` — canonical C reference: defines the S-box tables and `SBOX_READ` macros, includes `quartet.h`, runs the self-test.
-  - `quartet_runner.c` — thin stdin/stdout adapter over `quartet.h`.
+  - `python/cipher.py` — the cipher, single Python source of truth.
+  - `python/cryptanalysis.py` — analyses (DDT/LAT/SAC/diff/linear/stats/benchmark); imports `cipher`.
+  - `c/sbox.h` — S-box and inverse, single C source of truth (initializers only).
+  - `c/quartet.h` — cipher interface and implementation (header-only).
+  - `runners/quartetchiffre.c` — canonical C reference: defines the S-box tables and `SBOX_READ` macros, includes `quartet.h`, runs the self-test.
+  - `runners/quartet_runner.c` — thin stdin/stdout adapter over `quartet.h`.
   - `compare.py` — thin 20-vector sanity check (random Python vs C).
   - `cross_check.py` — full-space 65536×4 roundtrip + C self-test.
   - `tests/test_bounds.py` — machine-checked wide-trail bound (diff + linear, S-box DU/LAT, branch number, min active S-boxes per 2/4/8/16 rounds).
@@ -32,8 +32,8 @@ Operating guide for AI coding agents working in this repository.
   - `tests/fixtures/leaky_cipher.py` — Python negative-control SUT (key-dependent sleep).
   - `tests/fixtures/leaky_runner.c` — C negative-control SUT (key-dependent nanosleep).
   - `tests/fake_libc/` — minimal libc headers for the AST preprocessor.
-  - `quartet_core.h` — cipher core: 6 functions (encrypt, decrypt, round, key schedule, FullMix). The AST check scans this file.
-  - `quartet_round_asm.s` — one-round AVR assembly reference, cycle count.
+  - `c/quartet_core.h` — cipher core: 6 functions (encrypt, decrypt, round, key schedule, FullMix). The AST check scans this file.
+  - `hw/quartet_round_asm.s` — one-round AVR assembly reference, cycle count.
   - `SPEC.md` — authoritative spec (cipher parameters, test vectors, files section).
 
 **Do not duplicate the cipher, the S-box, the round function, the key schedule, or the test vectors across files.** If a new file needs the cipher, include `cipher.py` / `quartet.h`. If a new file needs the S-box, use `sbox.h`. The deletion test confirms duplication: deleting any duplicate should either break the build (real duplication, the source of truth is wrong) or be invisible (stale copy, must be removed). Never accept the second case.
@@ -80,8 +80,8 @@ This project uses the terms from `/codebase-design`: **module, interface, implem
 
 | File | Owns | Imports / includes |
 |------|------|--------------------|
-| `cipher.py` | The cipher (S-box, FullMix, round, key schedule, encrypt, decrypt, self-test) | stdlib only |
-| `cryptanalysis.py` | DDT, LAT, SAC, differential, linear, statistics, benchmark, test vectors | `cipher` |
+| `python/cipher.py` | The cipher (S-box, FullMix, round, key schedule, encrypt, decrypt, self-test) | stdlib only |
+| `python/cryptanalysis.py` | DDT, LAT, SAC, differential, linear, statistics, benchmark, test vectors | `cipher` |
 | `coq/quartet_correct.v` | Machine-checked QUARTET roundtrip correctness (decrypt(encrypt(p,k),k)=p for all p,k) | Coq stdlib |
 | `coq/present_wide_trail.v` | Machine-checked PRESENT wide-trail bound (ISO/IEC 29192-2): DU=4, 31-round min 62 active S-boxes, single-trail DP ≤ 2⁻¹²⁴ | Coq stdlib |
 | `coq/prp_bound.v` | Machine-checked numeric PRP bounds for QUARTET Mode 1 (Feistel) | Coq stdlib, QArith |
@@ -100,12 +100,12 @@ This project uses the terms from `/codebase-design`: **module, interface, implem
 | `tests/fixtures/leaky_cipher.py` | Python negative-control SUT (key-dependent sleep) | `cipher` |
 | `tests/fixtures/leaky_runner.c` | C negative-control SUT (key-dependent nanosleep) | `sbox.h`, `quartet.h` |
 | `tests/fake_libc/` | Minimal libc headers for the AST preprocessor | — |
-| `sbox.h` | PRESENT S-box and inverse initializers | `<stdint.h>` |
-| `quartet_core.h` | Cipher core: 6 functions (encrypt, decrypt, round, key schedule, FullMix); the AST-checked surface | `sbox.h` is included by the consumer; `quartet_core.h` requires `SBOX_READ` / `INV_SBOX_READ` |
-| `quartet.h` | Umbrella header: includes `quartet_core.h` plus the `self_test` | `sbox.h` is included by the consumer; `quartet.h` requires `SBOX_READ` / `INV_SBOX_READ` |
-| `quartetchiffre.c` | C reference: defines the S-box tables, runs the self-test | `sbox.h`, `quartet.h` |
-| `quartet_runner.c` | stdin/stdout adapter for cross-validation | `sbox.h`, `quartet.h` |
-| `quartet_round_asm.s` | One-round AVR assembly reference, cycle count | `<avr/io.h>` |
+| `c/sbox.h` | PRESENT S-box and inverse initializers | `<stdint.h>` |
+| `c/quartet_core.h` | Cipher core: 6 functions (encrypt, decrypt, round, key schedule, FullMix); the AST-checked surface | `sbox.h` is included by the consumer; `quartet_core.h` requires `SBOX_READ` / `INV_SBOX_READ` |
+| `c/quartet.h` | Umbrella header: includes `quartet_core.h` plus the `self_test` | `sbox.h` is included by the consumer; `quartet.h` requires `SBOX_READ` / `INV_SBOX_READ` |
+| `runners/quartetchiffre.c` | C reference: defines the S-box tables, runs the self-test | `sbox.h`, `quartet.h` |
+| `runners/quartet_runner.c` | stdin/stdout adapter for cross-validation | `sbox.h`, `quartet.h` |
+| `hw/quartet_round_asm.s` | One-round AVR assembly reference, cycle count | `<avr/io.h>` |
 | `compare.py` | Cross-validation harness (Python vs C, 20 random vectors) | `cipher`, subprocess |
 | `cross_check.py` | C self-test + full 65536×4 roundtrip | `cipher`, subprocess |
 | `formal/hull_bound_proof.md` | Spectral hull bound derivation document (Fourier premise machine-checked; real-analysis steps documented as pen-paper) | — |

@@ -41,8 +41,6 @@ Level 1 TVLA (`tests/tvla.py`) validates methodology via negative controls. Leve
 | 1M+ power traces | NOT captured | Q1 publication |
 | CPA analysis | NOT performed | Key recovery resistance |
 
-The L1 harness in `tests/tvla_l2_harness.py` provides methodology structure ported to hardware traces. Physical lab setup required.
-
 ---
 
 ## 4. Camellia S-box Analysis (FORMALLY RESOLVED)

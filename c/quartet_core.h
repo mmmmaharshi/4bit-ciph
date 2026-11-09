@@ -65,6 +65,15 @@ static inline uint8_t _rc(uint8_t nibble, uint8_t rnd)
     }
 }
 
+/* Round constants packed as one 16-bit word: C_r[i] at nibble i. */
+static inline uint16_t _rc_packed(uint8_t rnd)
+{
+    return (uint16_t)_rc(0, rnd) |
+           ((uint16_t)_rc(1, rnd) << 4) |
+           ((uint16_t)_rc(2, rnd) << 8) |
+           ((uint16_t)_rc(3, rnd) << 12);
+}
+
 /* FullMix: [[1,1,1,0],[0,1,1,1],[1,0,1,1],[1,1,0,1]] over GF(2).
  * Order 4: M^2 = swap halves, M^4 = I. So M^{-1} = M^3 = [[1,0,1,1],[1,1,0,1],[1,1,1,0],[0,1,1,1]] */
 static inline uint16_t quartet_fullmix(uint16_t state)
@@ -182,10 +191,7 @@ static inline uint8_t quartet_round_key_bitsliced(uint64_t key, uint8_t round)
 /* Bitsliced round: applies S-box to all 4 nibbles in parallel via bitsliced circuit */
 static inline uint16_t quartet_round_bitsliced(uint16_t state, uint8_t rk, uint8_t rnd)
 {
-    uint16_t c = (uint16_t)_rc(0, rnd) |
-                 ((uint16_t)_rc(1, rnd) << 4) |
-                 ((uint16_t)_rc(2, rnd) << 8) |
-                 ((uint16_t)_rc(3, rnd) << 12);
+    uint16_t c = _rc_packed(rnd);
     state = quartet_sbox_bitsliced(state ^ c);
     state ^= c;
     state ^= (uint16_t)rk * 0x1111;
@@ -194,10 +200,7 @@ static inline uint16_t quartet_round_bitsliced(uint16_t state, uint8_t rk, uint8
 
 static inline uint16_t quartet_inv_round_bitsliced(uint16_t state, uint8_t rk, uint8_t rnd)
 {
-    uint16_t c = (uint16_t)_rc(0, rnd) |
-                 ((uint16_t)_rc(1, rnd) << 4) |
-                 ((uint16_t)_rc(2, rnd) << 8) |
-                 ((uint16_t)_rc(3, rnd) << 12);
+    uint16_t c = _rc_packed(rnd);
     state = QUARTET_INV_FULLMIX(state);
     state ^= c;
     state ^= (uint16_t)rk * 0x1111;

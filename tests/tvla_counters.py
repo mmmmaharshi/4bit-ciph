@@ -27,6 +27,7 @@ Mano H. | 2026
 """
 from __future__ import annotations
 
+import sys
 import time
 
 import psutil
@@ -103,8 +104,8 @@ class _PDHSession:
                 try:
                     handle = win32pdh.AddCounter(self.query, path)
                     self._counters[key] = handle
-                except Exception:
-                    pass  # Counter not available
+                except Exception as e:
+                    _warn_once(f"unavailable: {display_name}", e)
         except Exception:
             self.query = None
 
@@ -114,14 +115,16 @@ class _PDHSession:
             return {}
         try:
             win32pdh.CollectQueryData(self.query)
-        except Exception:
+        except Exception as e:
+            _warn_once("collect failed", e)
             return {}
         result = {}
         for display_name, handle in self._counters.items():
             try:
                 _, value = win32pdh.GetFormattedCounterValue(handle, win32pdh.PDH_FMT_DOUBLE)
                 result[display_name] = value
-            except Exception:
+            except Exception as e:
+                _warn_once(f"read failed: {display_name}", e)
                 result[display_name] = 0.0
         return result
 
@@ -141,6 +144,15 @@ class _PDHSession:
 
 # Global PDH session (lazy-initialized)
 _pdh_session: _PDHSession | None = None
+
+_warned: set[str] = set()
+
+
+def _warn_once(tag: str, exc: Exception) -> None:
+    """Stderr warning, once per tag: a failed counter must be visible."""
+    if tag not in _warned:
+        _warned.add(tag)
+        print(f"warning: PDH counter {tag}: {exc}", file=sys.stderr)
 
 
 def _get_pdh_session() -> _PDHSession:

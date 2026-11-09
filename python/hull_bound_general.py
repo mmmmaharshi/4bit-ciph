@@ -14,7 +14,22 @@ Mano H. | 2026
 from __future__ import annotations
 
 import math
-from typing import Optional
+from typing import Dict, List, Optional, TypedDict
+
+
+class FourierCheck(TypedDict):
+    applies: bool
+    coefficients: Dict[int, float]
+    max_nontrivial: float
+    normalization: float
+    sbox_size: int
+
+
+class SboxHullAnalysis(FourierCheck, total=False):
+    name: str
+    sbox: List[int]
+    bound: Optional[float]
+    log2_bound: Optional[float]
 
 
 def build_ddt(sbox: list[int]) -> list[list[int]]:
@@ -33,7 +48,7 @@ def popcount(x: int) -> int:
     return bin(x).count('1')
 
 
-def compute_fourier_coefficients(sbox: list[int]) -> dict[int, float]:
+def compute_fourier_coefficients(sbox: list[int]) -> Dict[int, float]:
     """
     Compute the 1D Fourier coefficients of the S-box differential distribution.
 
@@ -56,7 +71,7 @@ def compute_fourier_coefficients(sbox: list[int]) -> dict[int, float]:
     return fourier_coeffs
 
 
-def check_fourier_vanishing(sbox: list[int]) -> dict:
+def check_fourier_vanishing(sbox: list[int]) -> FourierCheck:
     """
     Check if the Fourier coefficients vanish for all non-trivial characters.
 
@@ -91,17 +106,7 @@ def check_fourier_vanishing(sbox: list[int]) -> dict:
     }
 
 
-def compute_hull_bound(sbox_size: int, block_size: int) -> Optional[float]:
-    """
-    Compute the hull bound if the Fourier vanishing property holds.
-
-    Returns 2^{-block_size/2} if the bound applies, None otherwise.
-    """
-    # The bound is 2^{-block_size/2} for an SPN with the given block size
-    return 2.0 ** (-block_size / 2)
-
-
-def analyze_sbox(sbox: list[int], name: str = "Unknown") -> dict:
+def analyze_sbox(sbox: list[int], name: str = "Unknown") -> SboxHullAnalysis:
     """
     Perform a complete analysis of an S-box for the spectral hull bound.
 
@@ -182,9 +187,8 @@ PICCOLO_SBOX = [0xE, 0x4, 0xB, 0x2, 0x3, 0x8, 0x0, 0x9,
 TWINE_SBOX = [0xC, 0x0, 0xF, 0xA, 0x2, 0xB, 0x9, 0x5,
               0x8, 0x3, 0xD, 0x7, 0x1, 0xE, 0x6, 0x4]
 
-# LED S-box (4-bit)
-LED_SBOX = [0xC, 0x5, 0x6, 0xB, 0x9, 0x0, 0xA, 0xD,
-            0x3, 0xE, 0xF, 0x8, 0x4, 0x7, 0x1, 0x2]
+# LED S-box (4-bit) — identical to PRESENT; single source below
+LED_SBOX = PRESENT_SBOX
 
 # SKINNY-64 S-box (4-bit)
 SKINNY_SBOX = [0xC, 0x6, 0x9, 0x0, 0x1, 0xA, 0x2, 0xB,

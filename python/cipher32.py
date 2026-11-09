@@ -36,15 +36,6 @@ def quartet32_decrypt(ciphertext: int, key: int, rounds: int = 16) -> int:
     p_lo = q16.quartet_decrypt(lo, k_lo, rounds)
     return (p_hi << 16) | p_lo
 
-def quartet32_encrypt_bitsliced(plaintext: int, key: int, rounds: int = 16) -> int:
-    hi = (plaintext >> 16) & 0xFFFF
-    lo = plaintext & 0xFFFF
-    k_hi = (key >> 64) & ((1 << 64) - 1)
-    k_lo = key & ((1 << 64) - 1)
-    c_hi = q16.quartet_encrypt_bitsliced(hi, k_hi, rounds)
-    c_lo = q16.quartet_encrypt_bitsliced(lo, k_lo, rounds)
-    return (c_hi << 16) | c_lo
-
 def quartet32_self_test() -> bool:
     keys = [0x0123456789ABCDEF0123456789ABCDEF, 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF, 0x0]
     plains = [0x00000000, 0x12345678, 0xFFFFFFFF, 0xDEADBEEF]

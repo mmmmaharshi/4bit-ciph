@@ -386,13 +386,13 @@ The following artifacts provide end-to-end reproducibility:
 
 | Artifact | Purpose |
 |----------|---------|
-| `cipher.py` | Python reference implementation |
-| `sbox.h` | PRESENT S-box + inverse (single C source of truth) |
-| `quartet.h` / `quartet_core.h` | Umbrella header + cipher core (AST-checked CT surface) |
-| `quartetchiffre.c` | Canonical C reference with self-test |
-| `quartet_runner.c` | Stdin/stdout I/O adapter |
-| `quartet_round_asm.s` | One-round AVR assembly, ~43 cyc/round |
-| `cryptanalysis.py` | DDT/LAT/SAC/differential/linear/statistics/benchmark |
+| `python/cipher.py` | Python reference implementation |
+| `c/sbox.h` | PRESENT S-box + inverse (single C source of truth) |
+| `c/quartet.h` / `c/quartet_core.h` | Umbrella header + cipher core (AST-checked CT surface) |
+| `runners/quartetchiffre.c` | Canonical C reference with self-test |
+| `runners/quartet_runner.c` | Stdin/stdout I/O adapter |
+| `hw/quartet_round_asm.s` | One-round AVR assembly, ~43 cyc/round |
+| `python/cryptanalysis.py` | DDT/LAT/SAC/differential/linear/statistics/benchmark |
 | `compare.py` | Python-vs-C sanity check (20 random vectors) |
 | `cross_check.py` | C self-test + 65536×4 full-space roundtrip |
 | `hull_bound.py` | Spectral hull bound computation |
@@ -422,7 +422,6 @@ The following artifacts provide end-to-end reproducibility:
 | `tests/test_constant_time.py` | AST-verified data-independent control flow |
 | `tests/test_kats.py` | KAT harness: 262,157 entries (Python + C) |
 | `tests/tvla.py` | Level 1 software TVLA (Welch t-test, Holm-Bonferroni) |
-| `tests/tvla_l2_harness.py` | L2 hardware TVLA methodology structure |
 | `tests/test_integral.py` | Integral / square attack analysis |
 | `tests/test_invariant.py` | Invariant subspace search |
 | `tests/test_feistel_security.py` | Heuristic Feistel clustering estimate |
@@ -523,18 +522,18 @@ For designers of 4-bit-native SPNs, the spectral method provides:
 
 | File | Owns | Imports / includes |
 |------|------|--------------------|
-| `cipher.py` | Python reference (S-box, FullMix, round, key schedule, encrypt/decrypt/self-test) | stdlib |
-| `cipher32.py` | QUARTET-32 (two independent QUARTET-16 instances) | `cipher` |
-| `cryptanalysis.py` | DDT, LAT, SAC, diff/linear, stats, benchmark | `cipher` |
+| `python/cipher.py` | Python reference (S-box, FullMix, round, key schedule, encrypt/decrypt/self-test) | stdlib |
+| `python/cipher32.py` | QUARTET-32 (two independent QUARTET-16 instances) | `cipher` |
+| `python/cryptanalysis.py` | DDT, LAT, SAC, diff/linear, stats, benchmark | `cipher` |
 | `compare.py` | Python-vs-C sanity (20 vectors) | `cipher`, subprocess |
 | `cross_check.py` | C self-test + 65536×4 roundtrip | `cipher`, subprocess |
-| `sbox.h` | PRESENT S-box + inverse + bitsliced (single C SoT) | `<stdint.h>` |
-| `quartet_core.h` | Cipher core: 6 functions; AST-checked CT surface | `sbox.h` |
-| `quartet.h` | Umbrella header: `quartet_core.h` + `self_test` | `sbox.h` |
-| `quartetchiffre.c` | C reference: defines S-box tables, runs self-test | `sbox.h`, `quartet.h` |
-| `quartetchiffre_bitsliced.c` | Bitsliced C reference | `sbox.h`, `quartet.h` |
-| `quartet_runner.c` | Stdin/stdout adapter | `sbox.h`, `quartet.h` |
-| `quartet_round_asm.s` | One-round AVR assembly, cycle count | `<avr/io.h>` |
+| `c/sbox.h` | PRESENT S-box + inverse + bitsliced (single C SoT) | `<stdint.h>` |
+| `c/quartet_core.h` | Cipher core: 6 functions; AST-checked CT surface | `sbox.h` |
+| `c/quartet.h` | Umbrella header: `quartet_core.h` + `self_test` | `sbox.h` |
+| `runners/quartetchiffre.c` | C reference: defines S-box tables, runs self-test | `sbox.h`, `quartet.h` |
+| `runners/quartetchiffre_bitsliced.c` | Bitsliced C reference | `sbox.h`, `quartet.h` |
+| `runners/quartet_runner.c` | Stdin/stdout adapter | `sbox.h`, `quartet.h` |
+| `hw/quartet_round_asm.s` | One-round AVR assembly, cycle count | `<avr/io.h>` |
 | `compare32.py` | Python-vs-C QUARTET-32 sanity check | `cipher32`, subprocess |
 | `python/hull_bound.py` | Spectral hull method (Fourier analysis; formula returns 2⁻ⁿᐟ² assuming Fourier vanishing) | `cipher` |
 | `tests/test_hull_bound.py` | Spectral hull tests (8 tests) | `hull_bound` |

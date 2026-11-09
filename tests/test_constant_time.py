@@ -309,7 +309,7 @@ def main() -> int:
         except (RuntimeError, subprocess.CalledProcessError) as e:
             print(f"SKIP: cannot preprocess ({label}) — {e}")
             print("Install gcc/cpp to run this check.")
-            return 0  # Treat as SKIP, not FAIL.
+            return 2  # SKIP with distinct code: unverified, not passing.
 
         parser = pycparser.CParser()
         try:

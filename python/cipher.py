@@ -19,12 +19,14 @@ SBOX: list[int] = [
     0xC, 0x5, 0x6, 0xB, 0x9, 0x0, 0xA, 0xD,
     0x3, 0xE, 0xF, 0x8, 0x4, 0x7, 0x1, 0x2,
 ]
-assert sorted(SBOX) == list(range(16)), "S-box must be a bijection"
+if sorted(SBOX) != list(range(16)):
+    raise ValueError("S-box must be a bijection")
 
 INV_SBOX: list[int] = [0] * 16
 for i, v in enumerate(SBOX):
     INV_SBOX[v] = i
-assert all(INV_SBOX[SBOX[i]] == i for i in range(16))
+if not all(INV_SBOX[SBOX[i]] == i for i in range(16)):
+    raise ValueError("S-box inverse is inconsistent")
 
 # Round constants: C_r[i] = base[i] ^ r, breaks {x,x,x,x} and other
 # structural invariant subspaces (Leander et al., FSE 2011).
@@ -33,6 +35,22 @@ _RC_BASE: list[int] = [0x0, 0x5, 0xA, 0xF]
 
 def _rc(r: int, i: int) -> int:
     return (_RC_BASE[i] ^ r) & 0xF
+
+
+def _rc_packed(r: int) -> int:
+    """Round constants for round r packed as one 16-bit state word."""
+    c = 0
+    for i in range(4):
+        c |= ((_RC_BASE[i] ^ r) & 0xF) << (12 - 4 * i)
+    return c
+
+
+def _check_block_key(block: int, key: int, block_name: str) -> None:
+    """Validate a 16-bit block and 64-bit key at the entry boundary."""
+    if not (0 <= block < (1 << 16)):
+        raise ValueError(f"{block_name} must be 0..65535")
+    if not (0 <= key < (1 << 64)):
+        raise ValueError("key must be 0..2^64-1")
 
 
 def _unpack(v: int) -> list[int]:
@@ -53,9 +71,6 @@ def linear_layer(state: list[int]) -> list[int]:
 def inv_linear_layer(state: list[int]) -> list[int]:
     w0, w1, w2, w3 = state
     return [w0 ^ w2 ^ w3, w0 ^ w1 ^ w3, w0 ^ w1 ^ w2, w1 ^ w2 ^ w3]
-
-
-INV_LINEAR_LAYER = inv_linear_layer
 
 
 # Bitsliced S-box (constant-time, no table lookups).
@@ -115,9 +130,7 @@ def inv_sbox_bitsliced(state: int) -> int:
 
 
 def _round_bitsliced(state: int, rk: int, r: int) -> int:
-    c = 0
-    for i in range(4):
-        c |= ((_RC_BASE[i] ^ r) & 0xF) << (12 - 4 * i)
+    c = _rc_packed(r)
     state = sbox_bitsliced(state ^ c)
     state ^= c
     state ^= rk * 0x1111
@@ -125,9 +138,7 @@ def _round_bitsliced(state: int, rk: int, r: int) -> int:
 
 
 def _inv_round_bitsliced(state: int, rk: int, r: int) -> int:
-    c = 0
-    for i in range(4):
-        c |= ((_RC_BASE[i] ^ r) & 0xF) << (12 - 4 * i)
+    c = _rc_packed(r)
     state = inv_linear_layer_bitsliced(state)
     state ^= c
     state ^= rk * 0x1111
@@ -148,10 +159,7 @@ def linear_layer_bitsliced(state: int) -> int:
 
 
 def quartet_encrypt_bitsliced(plaintext: int, key: int, rounds: int = 16) -> int:
-    if not (0 <= plaintext < (1 << 16)):
-        raise ValueError("plaintext must be 0..65535")
-    if not (0 <= key < (1 << 64)):
-        raise ValueError("key must be 0..2^64-1")
+    _check_block_key(plaintext, key, "plaintext")
     state = plaintext
     rk_list = _expand_key(key, rounds)
     for r in range(rounds):
@@ -160,10 +168,7 @@ def quartet_encrypt_bitsliced(plaintext: int, key: int, rounds: int = 16) -> int
 
 
 def quartet_decrypt_bitsliced(ciphertext: int, key: int, rounds: int = 16) -> int:
-    if not (0 <= ciphertext < (1 << 16)):
-        raise ValueError("ciphertext must be 0..65535")
-    if not (0 <= key < (1 << 64)):
-        raise ValueError("key must be 0..2^64-1")
+    _check_block_key(ciphertext, key, "ciphertext")
     state = ciphertext
     rk_list = _expand_key(key, rounds)
     for r in range(rounds - 1, -1, -1):
@@ -208,10 +213,7 @@ def _expand_key(key: int, rounds: int) -> list[int]:
 
 
 def quartet_encrypt(plaintext: int, key: int, rounds: int = 16) -> int:
-    if not (0 <= plaintext < (1 << 16)):
-        raise ValueError("plaintext must be 0..65535")
-    if not (0 <= key < (1 << 64)):
-        raise ValueError("key must be 0..2^64-1")
+    _check_block_key(plaintext, key, "plaintext")
     state = _unpack(plaintext)
     rk_list = _expand_key(key, rounds)
     for r in range(rounds):
@@ -220,10 +222,7 @@ def quartet_encrypt(plaintext: int, key: int, rounds: int = 16) -> int:
 
 
 def quartet_decrypt(ciphertext: int, key: int, rounds: int = 16) -> int:
-    if not (0 <= ciphertext < (1 << 16)):
-        raise ValueError("ciphertext must be 0..65535")
-    if not (0 <= key < (1 << 64)):
-        raise ValueError("key must be 0..2^64-1")
+    _check_block_key(ciphertext, key, "ciphertext")
     state = _unpack(ciphertext)
     rk_list = _expand_key(key, rounds)
     for r in range(rounds - 1, -1, -1):

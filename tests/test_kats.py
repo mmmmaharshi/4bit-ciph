@@ -230,8 +230,8 @@ def main() -> int:
     # Clean up the C binary.
     try:
         C_RUNNER_EXE.unlink()
-    except OSError:
-        pass
+    except OSError as e:
+        print(f"warning: could not remove runner binary: {e}", file=sys.stderr)
 
     print("=" * 70)
     print("KAT: PASS (Python + C both match all entries)")

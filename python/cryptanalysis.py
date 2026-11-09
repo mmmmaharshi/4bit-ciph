@@ -18,6 +18,7 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
+from typing import List, Tuple, TypedDict
 
 from cipher import (
     INV_SBOX,
@@ -49,13 +50,31 @@ def log2(x: float) -> float:
 # S-box analysis
 # =============================================================================
 
-def analyze_sbox() -> dict:
-    """Differential uniformity, LAT bias, fixed points."""
-    print("=" * 70)
-    print("S-BOX ANALYSIS (PRESENT S-box)")
-    print("=" * 70)
+class SboxAnalysis(TypedDict):
+    du: int
+    lat_bias: float
+    best_lat: Tuple[int, int, int]
+    fixed_points: List[int]
+    bijective: bool
+    involutory: bool
 
-    print(f"Bijection: {len(set(SBOX)) == 16}")
+
+class LinearAnalysis(TypedDict):
+    branch: int
+    bijective: bool
+    diffusion: List[Tuple[int, int, int]]
+
+
+class BoundsResult(TypedDict):
+    dp_2r: float
+    lp_2r: float
+    branch: int
+    rounds_for_2_64: int
+
+
+def analyze_sbox() -> SboxAnalysis:
+    """Differential uniformity, LAT bias, fixed points. Pure: no printing."""
+    bijective = len(set(SBOX)) == 16
 
     # Differential distribution table: max #x with same S[x]^S[x^dx]
     max_du = 0
@@ -64,9 +83,6 @@ def analyze_sbox() -> dict:
         for x in range(16):
             counts[SBOX[x] ^ SBOX[x ^ dx]] += 1
         max_du = max(max_du, max(counts.values()))
-
-    print(f"Differential uniformity: {max_du} (best possible for 4-bit = 4)")
-    print(f"Max DP: {max_du}/16 = 2^{log2(max_du/16):.2f}")
 
     # Linear approximation table: max |#x where a.x == b.S[x]|.
     max_bias = 0.0
@@ -84,31 +100,24 @@ def analyze_sbox() -> dict:
                 max_bias = bias
                 best_lat = (a, b, count)
 
-    print(f"Max LAT bias (non-trivial): {max_bias:.4f} = 2^{log2(max_bias):.2f}")
-    print(f"Best LAT: a={best_lat[0]:X}, b={best_lat[1]:X}, matches={best_lat[2]}/16")
-    print(f"  (PRESENT known max LP = 4/16 = 0.25 = 2^{-2})")
-    print(f"Fixed points: {[i for i in range(16) if SBOX[i] == i]}")
-    print(f"Involutory: {INV_SBOX == SBOX}")
+    fixed_points = [i for i in range(16) if SBOX[i] == i]
 
-    print(f"\nS-box: {' '.join(f'{v:X}' for v in SBOX)}")
-    return {"du": max_du, "lat_bias": max_bias}
+    return {"du": max_du, "lat_bias": max_bias, "best_lat": best_lat,
+            "fixed_points": fixed_points, "bijective": bijective,
+            "involutory": INV_SBOX == SBOX}
 
 
 # =============================================================================
 # Linear layer analysis
 # =============================================================================
 
-def analyze_linear_layer() -> dict:
-    """Bijectivity, branch number, bit-level diffusion."""
-    print("\n" + "=" * 70)
-    print("LINEAR LAYER ANALYSIS (FullMix)")
-    print("=" * 70)
-
+def analyze_linear_layer() -> LinearAnalysis:
+    """Bijectivity, branch number, bit-level diffusion. Pure: no printing."""
     # Bijectivity: every 16-bit input maps to a unique 16-bit output.
     images = set()
     for s in range(65536):
         images.add(_pack(linear_layer(_unpack(s))))
-    print(f"Bijective: {len(images) == 65536}")
+    bijective = len(images) == 65536
 
     # Branch number: min (h_in + h_out) over non-zero inputs.
     min_branch = 65536
@@ -120,46 +129,34 @@ def analyze_linear_layer() -> dict:
         if b < min_branch:
             min_branch = b
 
-    print(f"Branch number: {min_branch} (max for 4-word = 8)")
-    print(f"  -> >=4 active S-boxes per round differential")
-
-    print("\nBit-level diffusion (linear layer only, no S-box):")
+    diffusion = []
     for ibit in range(16):
         out = _pack(linear_layer(_unpack(1 << ibit)))
         nchanged = bin(out).count("1")
         nchanged_nibbles = sum(1 for w in _unpack(out) if w != 0)
-        print(f"  Bit {ibit:2d} -> {nchanged:2d} bits, {nchanged_nibbles}/4 nibbles change")
+        diffusion.append((ibit, nchanged, nchanged_nibbles))
 
-    print(f"\nFullMix matrix:")
-    for row in [[1, 1, 1, 0], [0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1]]:
-        print(f"  {row}")
-
-    return {"branch": min_branch, "bijective": len(images) == 65536}
+    return {"branch": min_branch, "bijective": bijective,
+            "diffusion": diffusion}
 
 
 # =============================================================================
 # Provable bounds
 # =============================================================================
 
-def prove_bounds() -> dict:
-    """Wide-trail provable single-trail DP/LP bounds (per trail, see SPEC 10.1)."""
-    print("\n" + "=" * 70)
-    print("PROVEN SINGLE-TRAIL SECURITY BOUNDS")
-    print("=" * 70)
+def prove_bounds() -> BoundsResult:
+    """Wide-trail provable single-trail DP/LP bounds (per trail, see SPEC 10.1).
+
+    Pure: no printing.
+    """
     dp = 4 / 16
     lp = 4 / 16
     branch = 4
     dp_2r = dp ** branch
     lp_2r = lp ** branch
-    print(f"PRESENT S-box max DP: 4/16 = 2^{log2(dp):.2f}")
-    print(f"PRESENT S-box max LP: 4/16 = 2^{log2(lp):.2f}")
-    print(f"FullMix branch number: {branch}")
-    print(f"2-round single-trail DP bound: (1/4)^{branch} = 2^{log2(dp_2r):.2f}")
-    print(f"2-round single-trail LP bound: (1/4)^{branch} = 2^{log2(lp_2r):.2f}")
     nr = int(math.ceil(64 / (-log2(dp_2r))))
-    print(f"Rounds for single-trail DP<2^(-64): {nr}")
-    print(f"Selected: R=16 (single-trail DP/LP <= 2^(-64))")
-    return {"dp_2r": dp_2r, "lp_2r": lp_2r}
+    return {"dp_2r": dp_2r, "lp_2r": lp_2r, "branch": branch,
+            "rounds_for_2_64": nr}
 
 
 # =============================================================================
@@ -450,6 +447,9 @@ def benchmark() -> None:
 
     rate = 100_000 / elapsed
     print(f"Python: {rate:.0f} enc/s ({1e6/rate:.1f} us/enc)")
+    # Guardrail, not a benchmark target: a collapse below this floor means
+    # the reference got pathologically slower and must be investigated.
+    assert rate > 1_000, f"Throughput collapse: {rate:.0f} enc/s"
     print(f"\n8-bit AVR (8 MHz): ~688 cycles/block @ 16 rounds -> ~11.6K/s")
     print(f"                  ~172 cycles/block @ 4 rounds -> ~46.5K/s")
     print(f"4-bit HW (ASIC): ~166 GE estimated (serial, see SPEC sec 11.4)")
@@ -689,9 +689,46 @@ def run_core() -> int:
         return 1
     print("OK: Self-test passed\n")
 
-    analyze_sbox()
-    analyze_linear_layer()
-    prove_bounds()
+    sbox = analyze_sbox()
+    print("=" * 70)
+    print("S-BOX ANALYSIS (PRESENT S-box)")
+    print("=" * 70)
+    print(f"Bijection: {sbox['bijective']}")
+    print(f"Differential uniformity: {sbox['du']} (best possible for 4-bit = 4)")
+    print(f"Max DP: {sbox['du']}/16 = 2^{log2(sbox['du']/16):.2f}")
+    print(f"Max LAT bias (non-trivial): {sbox['lat_bias']:.4f} = 2^{log2(sbox['lat_bias']):.2f}")
+    a, b, matches = sbox['best_lat']
+    print(f"Best LAT: a={a:X}, b={b:X}, matches={matches}/16")
+    print(f"  (PRESENT known max LP = 4/16 = 0.25 = 2^{-2})")
+    print(f"Fixed points: {sbox['fixed_points']}")
+    print(f"Involutory: {sbox['involutory']}")
+    print(f"\nS-box: {' '.join(f'{v:X}' for v in SBOX)}")
+
+    lin = analyze_linear_layer()
+    print("\n" + "=" * 70)
+    print("LINEAR LAYER ANALYSIS (FullMix)")
+    print("=" * 70)
+    print(f"Bijective: {lin['bijective']}")
+    print(f"Branch number: {lin['branch']} (max for 4-word = 8)")
+    print(f"  -> >=4 active S-boxes per round differential")
+    print("\nBit-level diffusion (linear layer only, no S-box):")
+    for ibit, nchanged, nchanged_nibbles in lin['diffusion']:
+        print(f"  Bit {ibit:2d} -> {nchanged:2d} bits, {nchanged_nibbles}/4 nibbles change")
+    print(f"\nFullMix matrix:")
+    for row in [[1, 1, 1, 0], [0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1]]:
+        print(f"  {row}")
+
+    bounds = prove_bounds()
+    print("\n" + "=" * 70)
+    print("PROVEN SINGLE-TRAIL SECURITY BOUNDS")
+    print("=" * 70)
+    print(f"PRESENT S-box max DP: 4/16 = 2^{log2(4/16):.2f}")
+    print(f"PRESENT S-box max LP: 4/16 = 2^{log2(4/16):.2f}")
+    print(f"FullMix branch number: {bounds['branch']}")
+    print(f"2-round single-trail DP bound: (1/4)^{bounds['branch']} = 2^{log2(bounds['dp_2r']):.2f}")
+    print(f"2-round single-trail LP bound: (1/4)^{bounds['branch']} = 2^{log2(bounds['lp_2r']):.2f}")
+    print(f"Rounds for single-trail DP<2^(-64): {bounds['rounds_for_2_64']}")
+    print(f"Selected: R=16 (single-trail DP/LP <= 2^(-64))")
     test_diffusion(samples=10_000)
     test_differential(rounds=4, samples=20_000)
     test_linear(rounds=4, samples=50_000)

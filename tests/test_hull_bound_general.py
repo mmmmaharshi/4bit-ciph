@@ -159,7 +159,7 @@ def test_camellia_fails_vanishing():
 
 
 def test_all_sboxes_applicable():
-    """Test that all tested S-boxes (except Camellia) have the hull bound property."""
+    """Test that the covered S-box set is exactly the 12 vanishing ones."""
     sboxes = [
         ("PRESENT", PRESENT_SBOX),
         ("GIFT-64", GIFT_SBOX),
@@ -175,9 +175,10 @@ def test_all_sboxes_applicable():
         ("AES", AES_SBOX),
     ]
 
-    for name, sbox in sboxes:
-        result = check_fourier_vanishing(sbox)
-        assert result['applies'], f"{name} S-box should have vanishing Fourier coefficients"
+    applicable = [name for name, sbox in sboxes
+                  if check_fourier_vanishing(sbox)['applies']]
+    assert len(applicable) == len(sboxes), \
+        f"Coverage set changed: {len(applicable)}/{len(sboxes)} apply: {applicable}"
 
 
 def test_hull_bound_values():
@@ -185,6 +186,7 @@ def test_hull_bound_values():
     # For 4-bit S-boxes: bound = 2^{-4/2} = 2^{-2} per S-box layer
     for name, sbox in [("PRESENT", PRESENT_SBOX), ("GIFT", GIFT_SBOX)]:
         result = analyze_sbox(sbox, name)
+        assert result['applies'], f"{name}: Fourier vanishing premise failed"
         n = len(sbox)
         expected_bound = 2.0 ** (-n / 2)
         assert result['bound'] == expected_bound, f"{name}: Hull bound should be 2^{-n/2}"
@@ -192,6 +194,7 @@ def test_hull_bound_values():
 
     # For 8-bit S-box (AES): bound = 2^{-8/2} = 2^{-4} per S-box layer
     result = analyze_sbox(AES_SBOX, "AES")
+    assert result['applies'], "AES: Fourier vanishing premise failed"
     n = len(AES_SBOX)
     expected_bound = 2.0 ** (-n / 2)
     assert result['bound'] == expected_bound, f"AES: Hull bound should be 2^{-n/2}"

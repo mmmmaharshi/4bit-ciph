@@ -29,6 +29,11 @@ VECTORS = 20
 SEED = 0xDEADBEEF
 
 
+def _mask_key(k: int) -> str:
+    """Last 16 bits of a test key for logs; full keys stay out of stdout."""
+    return f"…{k & 0xFFFF:04X}"
+
+
 def main() -> int:
     random.seed(SEED)
     pairs = [
@@ -75,15 +80,15 @@ def main() -> int:
         match = py_ct == c_ct
         if match:
             ok += 1
-        print(f"{i:<3} 0x{k:016X} 0x{p:04X} 0x{py_ct:04X} 0x{c_ct:04X} "
+        print(f"{i:<3} 0x{_mask_key(k)} 0x{p:04X} 0x{py_ct:04X} 0x{c_ct:04X} "
               f"{'OK' if match else 'MISMATCH'}")
     print()
     print(f"SUCCESS: {ok}/{VECTORS} cross-validated test vectors match" if ok == VECTORS else f"FAIL: {ok}/{VECTORS} match")
 
     try:
         C_RUNNER_EXE.unlink()
-    except OSError:
-        pass
+    except OSError as e:
+        print(f"warning: could not remove runner binary: {e}", file=sys.stderr)
 
     return 0 if ok == VECTORS else 1
 

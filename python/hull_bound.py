@@ -22,8 +22,19 @@ Mano H. | 2026
 from __future__ import annotations
 
 import math
+from typing import TypedDict
 
 from cipher import SBOX, linear_layer
+
+
+class HullVerification(TypedDict):
+    fourier_vanishing: bool
+    sbox_layer_vanishing: bool
+    r_round_vanishing: bool
+    hull_bound: float
+    collision_probability: float
+    log2_hull_bound: float
+    log2_collision_probability: float
 
 
 def build_ddt() -> list[list[int]]:
@@ -137,10 +148,6 @@ def theoretical_hull_bound_formula(block_size: int = 16) -> float:
     return 2.0 ** (-block_size / 2)
 
 
-# Alias for backwards compatibility
-compute_hull_bound = theoretical_hull_bound_formula
-
-
 def compute_collision_probability(block_size: int = 16) -> float:
     """
     Compute the collision probability bound.
@@ -152,7 +159,7 @@ def compute_collision_probability(block_size: int = 16) -> float:
     return 2.0 ** (-block_size)
 
 
-def verify_hull_bound(R: int = 16, block_size: int = 16) -> dict:
+def verify_hull_bound(R: int = 16, block_size: int = 16) -> HullVerification:
     """
     Verify the hull bound verification steps for QUARTET.
 
@@ -186,7 +193,7 @@ def verify_hull_bound(R: int = 16, block_size: int = 16) -> dict:
             break
 
     # Step 4: Compute hull bound
-    hull_bound = compute_hull_bound(block_size)
+    hull_bound = theoretical_hull_bound_formula(block_size)
     collision_prob = compute_collision_probability(block_size)
 
     return {

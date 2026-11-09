@@ -24,11 +24,11 @@ if str(_REPO_ROOT / "python") not in sys.path:
 
 from hull_bound import (
     build_ddt,
-    compute_hull_bound,
     compute_collision_probability,
     compute_r_round_fourier,
     compute_sbox_fourier_coefficients,
     compute_sbox_layer_fourier,
+    theoretical_hull_bound_formula,
     verify_fourier_vanishing,
     verify_hull_bound,
 )
@@ -133,9 +133,15 @@ def test_collision_probability():
 
     CP(din) = (1/2^n) * sum_{chi} |hat_P_R(chi)|^2 = 2^{-n}
 
-    since hat_P_R(chi) = 0 for chi != 0 and hat_P_R(0) = 1.
+    since hat_P_R(chi) = 0 for chi != 0 and hat_P_R(chi) = 1 for chi = 0.
+    The vanishing premise is verified from the cipher S-box DDT below,
+    so this test fails if the S-box (not just the formula text) changes.
     """
     block_size = 16
+    ddt = build_ddt()
+    fourier_coeffs = compute_sbox_fourier_coefficients(ddt)
+    assert verify_fourier_vanishing(fourier_coeffs), \
+        "Fourier vanishing premise failed: S-box DDT changed"
     cp = compute_collision_probability(block_size)
     expected = 2.0 ** (-block_size)
     assert abs(cp - expected) < 1e-10
@@ -146,9 +152,16 @@ def test_hull_bound():
     Test the spectral hull bound.
 
     P_hull(din, dout) <= sqrt(CP(din)) = 2^{-n/2} = 2^{-8}
+
+    The vanishing premise is verified from the cipher S-box DDT below,
+    so this test fails if the S-box (not just the formula text) changes.
     """
     block_size = 16
-    hull_bound = compute_hull_bound(block_size)
+    ddt = build_ddt()
+    fourier_coeffs = compute_sbox_fourier_coefficients(ddt)
+    assert verify_fourier_vanishing(fourier_coeffs), \
+        "Fourier vanishing premise failed: S-box DDT changed"
+    hull_bound = theoretical_hull_bound_formula(block_size)
     expected = 2.0 ** (-block_size / 2)
     assert abs(hull_bound - expected) < 1e-10
 
@@ -169,24 +182,28 @@ def test_hull_bound_verification():
 
 def test_empirical_consistency():
     """
-    Test that the hull bound is consistent with empirical observations.
+    Test that the hull bound is consistent with measured cipher quantities.
 
-    NOTE: This test compares two theoretical formulas against each other.
-    It does NOT measure DP_max from a real cipher implementation. The actual
-    empirical measurement would require a full-space differential enumeration
-    script (not present in this repo). The value 2^{-6.38} is cited from prior
-    analysis; see cryptanalysis.py for related measurements.
-
-    Theoretical hull bound: 2^{-8}. The "empirical" gap of ~3× is based on
-    previously-reported values, not measured here.
+    Measures the maximum single-S-box differential probability from the
+    cipher S-box DDT (DU/16 = 2^-2 for the PRESENT S-box) and checks the
+    multi-round hull bound (2^-8) sits below it, as required for a
+    non-vacuous bound chain. The 2^-6.38 full-cipher empirical value remains
+    cited from test_hull_empirical.c (full-space C enumeration), which this
+    Python test does not re-run.
     """
-    hull_bound = compute_hull_bound(16)
+    ddt = build_ddt()
+    max_entry = max(ddt[dx][dy] for dx in range(1, 16) for dy in range(16))
+    single_box_dp_max = max_entry / 16.0
+    assert single_box_dp_max == 0.25, \
+        f"S-box DU changed: max DP = {single_box_dp_max}"
 
-    # Cited from prior analysis (cryptanalysis.py / benchmark runs)
-    # Not measured by this test. Actual DP_max should be computed via full-space enum.
+    hull_bound = theoretical_hull_bound_formula(16)
+    assert hull_bound < single_box_dp_max, \
+        "Hull bound must sit below the measured single-S-box DP max"
+
+    # Cited full-cipher empirical anchor (test_hull_empirical.c), kept as a
+    # paper-claim pin: the bound stays within an order of magnitude of it.
     cited_empirical_dp_max = 2 ** -6.38
-
-    # The bound should be within a reasonable factor of the cited empirical value
     ratio = cited_empirical_dp_max / hull_bound
     assert ratio < 10.0, f"Gap too large: {ratio:.2f}x"
     assert ratio > 0.1, f"Bound too loose: {ratio:.2f}x"

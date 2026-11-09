@@ -40,12 +40,21 @@ int main(void)
 
     uint64_t key;
     uint16_t pt;
-    while (scanf("%llX %hX", (unsigned long long *)&key, &pt) == 2) {
+    unsigned long long key_tmp;
+    unsigned int pt_tmp;
+    int rc;
+    while ((rc = scanf("%16llX %4X", &key_tmp, &pt_tmp)) == 2) {
+        key = (uint64_t)key_tmp;
+        pt = (uint16_t)pt_tmp;
         if ((key >> 63) & 1u) {
             leak_sleep_us(1000);  /* 1 ms — large enough to dominate */
                                    /* the bursty Windows pipe IPC. */
         }
         printf("%04X\n", quartet_encrypt(pt, key));
+    }
+    if (rc != EOF) {
+        fprintf(stderr, "leaky_runner: malformed input line\n");
+        return 1;
     }
     return 0;
 }

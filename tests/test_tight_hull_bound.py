@@ -108,12 +108,16 @@ def test_fourier_vanishing() -> None:
 
 def test_spectral_bound_value() -> None:
     """Verify the spectral hull bound value."""
+    ddt = build_ddt()
+    fourier_coeffs = compute_sbox_fourier_coefficients(ddt)
+    assert verify_fourier_vanishing(fourier_coeffs), \
+        "Fourier vanishing premise failed: S-box DDT changed"
     bound = compute_spectral_hull_bound(16)
     expected = 2.0 ** -8
-    
+
     assert math.isclose(bound, expected), \
         f"Expected 2^-8 = {expected}, got {bound}"
-    
+
     print(f"  [OK] Spectral hull bound: 2^-8 = {bound:.6e}")
 
 
@@ -132,6 +136,11 @@ def test_tightness() -> None:
 def test_collision_probability() -> None:
     """Verify collision probability bound."""
     # CP(din) = 2^{-n} for n = 16
+    ddt = build_ddt()
+    fourier_coeffs = compute_sbox_fourier_coefficients(ddt)
+    assert verify_fourier_vanishing(fourier_coeffs), \
+        "Fourier vanishing premise failed: S-box DDT changed"
+
     cp_bound = 2.0 ** -16
     
     # This follows from Fourier vanishing: only chi=0 term contributes

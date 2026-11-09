@@ -15,12 +15,19 @@ static const uint8_t inv_sbox[16] = QUARTET_INV_SBOX_INIT;
 int main(void){
     setbuf(stdout,NULL);
     unsigned long long khi, klo;
+    unsigned int pt_tmp;
     uint32_t pt;
+    int rc;
     // key as 32 hex chars -> two 64-bit halves; pt as 8 hex
-    while (scanf("%16llX%16llX %X", &khi, &klo, &pt)==3){
+    while ((rc = scanf("%16llX%16llX %8X", &khi, &klo, &pt_tmp))==3){
         uint64_t kh=(uint64_t)khi, kl=(uint64_t)klo;
+        pt = (uint32_t)pt_tmp;
         uint32_t ct=quartet32_encrypt(pt, kh, kl);
         printf("%08X\n", ct);
+    }
+    if (rc != EOF) {
+        fprintf(stderr, "runner32: malformed input line\n");
+        return 1;
     }
     return 0;
 }

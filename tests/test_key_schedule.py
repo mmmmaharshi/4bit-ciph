@@ -16,12 +16,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT / "python") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "python"))
 
-from cipher import _expand_key, _RC_BASE, quartet_encrypt, quartet_decrypt  # noqa: E402
-
-
-def _rc(r: int, i: int) -> int:
-    """Round constant for round r, nibble position i."""
-    return (_RC_BASE[i] ^ r) & 0xF
+from cipher import _expand_key, _RC_BASE, _rc, quartet_encrypt, quartet_decrypt  # noqa: E402
 
 
 def test_key_nibble_coverage():

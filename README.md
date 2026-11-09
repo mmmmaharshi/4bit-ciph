@@ -146,7 +146,7 @@ python tests/test_bounds.py          # Wide-trail bound
 python tests/test_kats.py            # KAT verification
 python tests/test_constant_time.py   # AST constant-time check
 python tests/tvla.py                 # TVLA (takes ~2 min)
-yowasp-yosys -p "read_verilog hw/quartet_sky130.v; hierarchy -check -top quartet_round_logic; proc; opt; techmap; opt; stat"  # Synthesis area
+yowasp-yosys -p "read_verilog synth/quartet_sky130.v; hierarchy -check -top quartet_round_logic; proc; opt; techmap; opt; stat"  # Synthesis area
 ```
 
 Read `SPEC.md` first (§1 and §10), then run these commands.

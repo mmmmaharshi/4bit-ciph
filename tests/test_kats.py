@@ -109,7 +109,7 @@ def build_c_runner() -> None:
     if C_RUNNER_EXE.exists():
         C_RUNNER_EXE.unlink()
     result = subprocess.run(
-        ["gcc", "-O2", "-std=c11", "-I", str(_REPO_ROOT / "c"), "-I", str(_REPO_ROOT / "c"), "-I", str(_REPO_ROOT / "python"),
+        ["gcc", "-O2", "-std=c11", "-I", str(_REPO_ROOT / "c"),
          "-o", str(C_RUNNER_EXE), str(C_RUNNER_SRC)],
         capture_output=True, text=True, cwd=str(_REPO_ROOT / "python"),
     )

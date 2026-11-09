@@ -17,8 +17,11 @@ import sys
 import time
 import random
 from collections import defaultdict
+from pathlib import Path
 
-sys.path.insert(0, "python")
+_REPO_ROOT = Path(__file__).resolve().parent
+if str(_REPO_ROOT / "python") not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT / "python"))
 from cipher import _expand_key, SBOX, linear_layer, _rc
 
 

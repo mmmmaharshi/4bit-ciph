@@ -1,2 +1,0 @@
-max: 0.002197265625
-applies: False

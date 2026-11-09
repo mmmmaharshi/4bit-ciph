@@ -36,8 +36,8 @@ def compile_reference() -> None:
     if EXE.exists():
         EXE.unlink()
     result = subprocess.run(
-        ["gcc", "-O3", "-I", str(_REPO_ROOT / "c"), "-std=c11", "-I", str(_REPO_ROOT / "c"), "-I", str(_REPO_ROOT / "c"), "-march=native",
-         "-I", str(_REPO_ROOT / "python"), "-o", str(EXE), str(C_FILE)],
+        ["gcc", "-O3", "-I", str(_REPO_ROOT / "c"), "-std=c11", "-march=native",
+         "-o", str(EXE), str(C_FILE)],
         capture_output=True, text=True, cwd=str(_REPO_ROOT / "python"),
     )
     if result.returncode != 0:
@@ -54,15 +54,6 @@ def run_c_self_test() -> bool:
     if "FAIL" in result.stdout or "Self-test" not in result.stdout:
         print(f"  FAIL: C self-test failed (stderr: {result.stderr})")
         return False
-    return True
-
-
-def cross_validate_random(count: int = 100) -> bool:
-    """Random Python vectors through the C self-test binary by replicating
-    its bench path is overkill; instead we rely on the C binary's own self-test
-    plus the full-space test below. This function is a placeholder for future
-    vector cross-checks against the C binary's stdin/stdout interface."""
-    print(f"\nRandom-vector cross-check: see compare.py (uses quartet_runner.exe).")
     return True
 
 
@@ -92,8 +83,6 @@ def test_full_space() -> bool:
 def main() -> int:
     compile_reference()
     if not run_c_self_test():
-        return 1
-    if not cross_validate_random(100):
         return 1
     if not test_full_space():
         return 1

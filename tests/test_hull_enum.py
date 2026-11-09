@@ -26,7 +26,6 @@ if str(_REPO_ROOT / "python") not in sys.path:
 
 from cipher import SBOX
 
-sys.path.insert(0, str(_REPO_ROOT / "python"))
 from hull_enum import (
     HullEnumerator,
     SboxDDT,

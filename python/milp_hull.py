@@ -19,16 +19,7 @@ import sys
 import time
 from typing import List, Tuple
 
-# ── Cipher constants ────────────────────────────────────────────────
-SBOX = [0xC, 0x5, 0x6, 0xB, 0x9, 0x0, 0xA, 0xD,
-        0x3, 0xE, 0xF, 0x8, 0x4, 0x7, 0x1, 0x2]
-
-FULLMIX_ROWS: list[list[int]] = [
-    [1, 1, 1, 0],
-    [0, 1, 1, 1],
-    [1, 0, 1, 1],
-    [1, 1, 0, 1],
-]
+from cipher import SBOX, linear_layer
 
 BRANCH_NUMBER = 4
 
@@ -43,16 +34,10 @@ def _popcount(x: int) -> int:
 
 
 def _mix_mask(mask_in: int) -> int:
-    """Apply FullMix to a 4-bit nibble-mask (GF(2) vector × matrix)."""
+    """Apply FullMix to a 4-bit nibble-mask via the cipher's linear_layer."""
     b = [(mask_in >> i) & 1 for i in range(4)]
-    out = [0] * 4
-    for r in range(4):
-        val = 0
-        for c in range(4):
-            if FULLMIX_ROWS[r][c] and b[c]:
-                val ^= 1
-        out[r] = val
-    return sum(out[i] << i for i in range(4))
+    out = linear_layer(b)
+    return sum(((out[i] & 1) << i) for i in range(4))
 
 
 # ── Precomputed nibble-mask-transition graph ────────────────────────

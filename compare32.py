@@ -1,18 +1,18 @@
 """QUARTET-32 thin 20-vector sanity check (random Python vs C)."""
-import random, subprocess, sys, os
+import random, subprocess, sys
 from pathlib import Path as _P
 _REPO=_P(__file__).resolve().parent
 if str(_REPO / "python") not in sys.path:
     sys.path.insert(0, str(_REPO / "python"))
 import cipher32
 
-EXE="quartet32_runner.exe"
-if not os.path.exists(EXE):
+EXE = _REPO / "quartet32_runner.exe"
+if not EXE.exists():
     import subprocess as sp
-    sp.run(["gcc","-O2","-I", str(_REPO / "c"), "-o",EXE,str(_REPO / "runners/quartet32_runner.c")], check=True)
+    sp.run(["gcc", "-O2", "-std=c11", "-I", str(_REPO / "c"), "-o", str(EXE), str(_REPO / "runners/quartet32_runner.c")], check=True)
 
 random.seed(12345)
-procs = subprocess.Popen([f"./{EXE}"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+procs = subprocess.Popen([str(EXE)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
 ok=0
 for i in range(20):
     pt = random.getrandbits(32)

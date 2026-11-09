@@ -8,7 +8,9 @@ Strategy:
   - If even that's too expensive, try dx=1, chi=2 (smaller numbers)
 """
 import sys
-sys.path.insert(0, 'python')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from hull_bound_general import CAMELLIA_S1, build_ddt, popcount, chi_sign
 

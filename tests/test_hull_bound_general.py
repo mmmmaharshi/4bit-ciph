@@ -8,8 +8,11 @@ Mano H. | 2026
 """
 import math
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "python")
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT / "python") not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT / "python"))
 
 from hull_bound_general import (
     AES_SBOX,

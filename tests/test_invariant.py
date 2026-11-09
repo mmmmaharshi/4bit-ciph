@@ -54,9 +54,6 @@ def _fullmix_state(state):
     return _pack(linear_layer(_unpack(state)))
 
 
-_RC_BASE = [0x0, 0x5, 0xA, 0xF]
-
-
 def round_step(x, rk, r=0):
     """Full round with per-nibble round constants.
     

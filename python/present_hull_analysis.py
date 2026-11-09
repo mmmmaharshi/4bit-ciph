@@ -13,9 +13,7 @@ from __future__ import annotations
 import math
 from typing import Optional
 
-# PRESENT S-box (same as QUARTET)
-PRESENT_SBOX = [0xC, 0x5, 0x6, 0xB, 0x9, 0x0, 0xA, 0xD,
-                0x3, 0xE, 0xF, 0x8, 0x4, 0x7, 0x1, 0x2]
+from cipher import SBOX as PRESENT_SBOX
 
 # PRESENT parameters
 PRESENT_BLOCK_SIZE = 64

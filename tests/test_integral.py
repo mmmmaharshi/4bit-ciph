@@ -58,16 +58,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT / "python") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "python"))
 
-from cipher import SBOX, _pack, _unpack, linear_layer, _RC_BASE  # noqa: E402
-
-
-# ---------------------------------------------------------------------------
-# Low-level round primitives
-# ---------------------------------------------------------------------------
-
-def _rc(r: int, i: int) -> int:
-    """Round constant for round r, nibble position i."""
-    return (_RC_BASE[i] ^ r) & 0xF
+from cipher import SBOX, _pack, _unpack, linear_layer, _RC_BASE, _rc  # noqa: E402
 
 
 def _round_step_simplified(state: int) -> int:

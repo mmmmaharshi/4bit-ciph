@@ -245,7 +245,7 @@ For 4-bit S-boxes at small block sizes (the target of this paper):
 ### 6.3 Test Infrastructure
 
 General analyzer: `python/hull_bound_general.py`
-Tests: `tests/test_hull_bound_general.py` (10 tests across 6 ciphers)
+Tests: `tests/test_hull_bound_general.py` (17 tests across 13 ciphers)
 
 ---
 
@@ -392,7 +392,7 @@ The following artifacts provide end-to-end reproducibility:
 | `compare.py` | Python-vs-C sanity check (20 random vectors) |
 | `cross_check.py` | C self-test + 65536×4 full-space roundtrip |
 | `hull_bound.py` | Spectral hull bound computation (formula + Fourier-premise check; lower-bound note, not a per-input upper bound) |
-| `hull_bound_general.py` | General S-box analyzer (13 S-boxes, 10 tests) |
+| `hull_bound_general.py` | General S-box analyzer (13 S-boxes, 17 tests) |
 | `formal/hull_bound_proof.md` | Full mathematical proof document |
 
 ### 11.2 Proofs
@@ -414,7 +414,7 @@ The following artifacts provide end-to-end reproducibility:
 |------|-------------------|
 | `tests/test_bounds.py` | Wide-trail bound (diff + linear, 2/4/8/16 rounds) |
 | `tests/test_hull_bound.py` | Spectral hull bound (8 tests) |
-| `tests/test_hull_bound_general.py` | Generalizer on 6 ciphers (10 tests) |
+| `tests/test_hull_bound_general.py` | Generalizer on 13 ciphers (17 tests) |
 | `tests/test_constant_time.py` | AST-verified data-independent control flow |
 | `tests/test_kats.py` | KAT harness: 262,157 entries (Python + C) |
 | `tests/tvla.py` | Level 1 software TVLA (Welch t-test, Holm-Bonferroni) |
@@ -468,7 +468,7 @@ Where previously only Single-trail bounds were available (with enormous gaps to 
 2. A mechanism for **machine checking** the Fourier-vanishing premise (every arithmetic step verifiable by computer)
 3. An honest witness record when Fourier vanishing holds (R=1 witness 0x0001: DP $2^{-2}$, 64x over the $2^{-8}$ formula value)
 
-For low-round or small-block constructions where the single-trail bound is vacuous, the spectral hull becomes the binding security guarantee. For large-round-count ciphers (AES, PRESENT at 31+ rounds), the single-trail bound remains stronger — but the spectral method provides a complementary lens for understanding hull accumulation in regimes where it matters.
+For low-round or small-block constructions where the single-trail bound is vacuous, the spectral note remains only an average-case lower-bound note ($E[CP] \ge 2^{-n}$) — never the binding per-input guarantee (the R=1 witness 0x0001 reaches DP $2^{-2}$, 64x over the $2^{-8}$ formula value). For large-round-count ciphers (AES, PRESENT at 31+ rounds), the single-trail bound remains stronger — but the spectral method provides a complementary lens for understanding hull accumulation in regimes where it matters.
 
 ### 13.3 Relationship to MILP Approaches
 

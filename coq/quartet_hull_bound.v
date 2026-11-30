@@ -11,6 +11,9 @@
      What IS verified here: 15 × vm_compute on concrete 4-bit DDT tables → reflexivity.
      What IS NOT verified here: the mathematical derivation from those zeros to
      the hull probability bound. See formal/hull_bound_proof.md §Steps 1–3.
+     Scope: the zeros sum over all input differences, so they support only an
+     average-case claim (E[CP] = 2^-n). A fixed-row reading is refuted by the
+     R=1 witness 0x0001 (DP 2^-2 over 2^-8); see tests/test_hull_scope.py.
      *)
 
 Require Import Arith PeanoNat BinPos Lia ZArith.

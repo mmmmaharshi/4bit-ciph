@@ -6,11 +6,9 @@
 
 We prove a concrete, non-vacuous hull bound for SPN block ciphers using Fourier analysis of the differential distribution table (DDT). The key theorem is:
 
-> **Theorem (Spectral Hull Bound).** For any SPN cipher with S-box bit-width $m$ whose DDT has vanishing Fourier coefficients for all non-trivial characters ($\hat{S}(\chi) = 0$ for $\chi \neq 0$), the R-round hull probability satisfies:
+> **Theorem (Spectral Hull Bound, average-case).** For any SPN cipher with S-box bit-width $m$ whose DDT has vanishing Fourier coefficients for all non-trivial characters ($\hat{S}(\chi) = 0$ for $\chi \neq 0$), the input-averaged collision mass satisfies $E_{d_{in}}[CP] = 2^{-n}$, hence the average-case hull quantity obeys $\sqrt{E[CP]} = 2^{-n/2}$, where $n = m \times w$ is the block size (m bits per S-box × w words per round).
 >
-> $$P_{hull}(d_{in}, d_{out}) \leq 2^{-n/2}$$
->
-> where $n = m \times w$ is the block size (m bits per S-box × w words per round). This holds for all rounds $R \geq 1$, independent of the linear layer structure M.
+> **Scope note.** This is an average-case statement over all input differences. It is NOT a worst-case bound for each fixed non-zero $d_{in}$. Blocking witness (QUARTET, R=1): input 0x0001 with S-box DDT[1][9]=4 gives full-block DP = 4/16 = 2^-2 = 0.25, which exceeds 2^-8 by 64x. The product step $\hat{P}_R(\chi) = \prod \hat{S}_{layer}$ does not hold for a fixed row: the DDT kernel depends on the fixed input difference, so Fourier analysis does not diagonalize it. In formulas: $E_{d_{in}}[CP] = 2^{-n}$ over all input differences, hence the averaged quantity $\sqrt{E[CP]} = 2^{-n/2}$. For scale, the per-S-box worst-case DP stays $2^{-2}$ (DU=4, measured), which is where the R=1 full-block max of $2^{-2}$ comes from. The R=16 worst-case hull under key averaging stays open: no full-space R=16 hull table ships with this change, and the cited $2^{-6.38}$ value needs a stated key/round/method before it can anchor a max-bound claim.
 
 ---
 
@@ -34,9 +32,7 @@ For an S-box whose DDT columns sum evenly under all non-trivial characters:
 
 $$\hat{S}(\chi) = \frac{1}{(2^m)^2} \sum_{dx,dy} D[dx][dy] \cdot (-1)^{\langle \chi, dy \rangle} = 0 \quad \forall \chi \neq 0$$
 
-This implies:
-- $\hat{P}_R(\chi) = 0$ for all $\chi \neq 0$ (for any R ≥ 1, any invertible M)
-- $\hat{P}_R(0) = 1$ (probability mass preservation)
+Averaged over all input differences, the vanishing premise gives $E[\hat{P}_R(\chi)] = 0$ for $\chi \neq 0$ and $E[\hat{P}_R(0)] = 1$ (mass preservation). It does NOT imply $\hat{P}_R(\chi) = 0$ for each fixed non-zero input difference: a fixed DDT row (for example dx=1, entries 0/2/4/6) has non-zero single-row spectrum, and the R=1 witness 0x0001 refutes any fixed-row reading.
 
 ### Step 4: Parseval + Cauchy-Schwarz
 

@@ -8,11 +8,11 @@ Mano H. | 2026
 
 ## Abstract
 
-We present a general method for computing tight differential hull bounds in Substitution-Permutation Network (SPN) ciphers using Fourier-analytic techniques. The method reduces hull enumeration to a spectral property of the S-box: if the column sums of the differential distribution table (DDT) vanish under all non-trivial characters, then the R-round hull probability is bounded by $2^{-n/2}$ regardless of the number of rounds or the linear layer structure — derivation uses Parseval's identity + Cauchy-Schwarz (standard real-analysis). We verify the arithmetic premise (Fourier vanishing) exhaustively in Coq (zero axioms), and demonstrate tightness: the derived bound of 2⁻⁸ matches cited empirical maximum DP within a factor of 3× — orders of magnitude better than the typical gap between published single-trail bounds and empirical values.
+We present a general method for studying differential Hull accumulation in Substitution-Permutation Network (SPN) ciphers using Fourier-analytic techniques. The method reduces hull enumeration to a spectral property of the S-box: if the column sums of the differential distribution table (DDT) vanish under all non-trivial characters, then the input-averaged collision mass satisfies the lower-bound note $E[CP] \ge 2^{-n}$, so $\sqrt{E[CP]} \ge 2^{-n/2}$ regardless of the number of rounds or the linear layer structure — derivation uses Parseval's identity + Cauchy-Schwarz (standard real-analysis). We verify the arithmetic premise (Fourier vanishing) exhaustively in Coq (zero axioms). This is NOT a per-input upper bound: blocking witness (QUARTET, R=1) input 0x0001 reaches full-block DP $2^{-2} = 0.25$, 64x over the old $2^{-8}$ formula value.
 
-We apply the method as a case study to QUARTET, a 16-bit block cipher using the PRESENT S-box, showing: spectral bound ≤ 2⁻⁸ (derived from machine-checked Fourier vanishing via pen-and-paper Parseval+Cauchy-Schwarz), cited empirical DP_max ≈ 2⁻⁶·³⁸, gap = 3.07×. We extend the analysis to 12 additional S-boxes (GIFT, PRINCE, Piccolo, TWINE, LED, SKINNY, Rectangle, LBlock, Serpent, HIGHT, AES), demonstrating that Fourier vanishing holds for 12/13, establishing the method's broad applicability to common lightweight cipher designs.
+We apply the method as a case study to QUARTET, a 16-bit block cipher using the PRESENT S-box, showing: spectral formula value $2^{-8}$ (derived from machine-checked Fourier vanishing via pen-and-paper Parseval+Cauchy-Schwarz) is NOT a per-input upper bound — blocking witness 0x0001 at R=1 reaches DP $2^{-2} = 0.25$ (64x over), and cited empirical DP_max ≈ 2⁻⁶·³⁸ exceeds $2^{-8}$. We extend the analysis to 12 additional S-boxes (GIFT, PRINCE, Piccolo, TWINE, LED, SKINNY, Rectangle, LBlock, Serpent, HIGHT, AES), noting that Fourier vanishing holds for 12/13 as a coded arithmetic check.
 
-This paper contributes (1) a general spectral hull method, (2) the first machine-checked verification of Fourier vanishing as the arithmetic premise for hull bounds in symmetric-key cryptography, (3) a proved tightness result with < 2× gap based on cited empirical values, and (4) a reproducible artifact suite including Python reference, C reference, AVR assembly, Coq proofs, and hardware synthesis scripts.
+This paper contributes (1) a general spectral hull method, (2) the first machine-checked verification of Fourier vanishing as the arithmetic premise for hull bounds in symmetric-key cryptography, (3) an honest lower-bound note ($E[CP] \ge 2^{-n}$) with documented blocking witness, and (4) a reproducible artifact suite including Python reference, C reference, AVR assembly, Coq proofs, and hardware synthesis scripts.
 
 ---
 
@@ -26,7 +26,7 @@ For QUARTET (PRESENT S-box, branch #4, R = 16):
 
 This 10¹⁷× gap between the single-trail bound and the empirical value arises from the **hull effect**: the sum over all trails contributing to the same input/output difference pair. The single-trail bound characterizes individual paths; the hull captures their collective mass.
 
-Prior to this work, hull analysis has been informal — pen-and-paper enumeration, heuristic estimation, or brute-force counting over small spaces. No published paper provides a **general analytical bound** on the hull that is both **machine-checked** and **tight**.
+Prior to this work, hull analysis has been informal — pen-and-paper enumeration, heuristic estimation, or brute-force counting over small spaces. No published paper provides a **general analytical upper bound** on the Hull that is both **machine-checked** and **tight** — and this paper does not either: the Spectral hull bound here is an average-case lower-bound note ($E[CP] \ge 2^{-n}$), not a per-input upper bound.
 
 We introduce the spectral hull method, which addresses this gap.
 
@@ -58,30 +58,26 @@ $$\hat{S}(\chi) = \frac{1}{2^n} \sum_{dx, dy} D[dx][dy] \cdot (-1)^{\langle \chi
 
 where $\chi \in \{0, 1\}^n$ and $\langle \cdot, \cdot \rangle$ is the bitwise inner product mod 2.
 
-**Key lemma.** If $\hat{S}(\chi) = 0$ for all $\chi \neq 0$, then for any SPN linear layer $M$:
+**Key lemma (average-case only).** If $\hat{S}(\chi) = 0$ for all $\chi \neq 0$, then averaged over all input differences the R-round spectrum satisfies $E[\hat{P}_R(\chi)] = 0$ for $\chi \neq 0$. This does NOT hold per fixed non-zero $d_{in}$: the DDT kernel depends on the fixed input row, so Fourier analysis does not diagonalize it. Blocking witness: QUARTET R=1 input 0x0001 has S-box DDT[1][9]=4, full-block DP $2^{-2} = 0.25$.
 
-$$\hat{P}_R(\chi) = \prod_{i=0}^{n-1} \hat{S}((M^T)^r \chi)_i = 0 \text{ for } \chi \neq 0$$
+### 2.3 Collision Mass via Parseval (Average-Case Lower-Bound Note)
 
-for all R ≥ 1, because each term involves at least one $\hat{S}(\chi_i)$ with $\chi_i \neq 0$ when $\chi \neq 0$ and M is bijective.
+By Parseval's identity, averaged over all input differences:
 
-### 2.3 Collision Probability via Parseval
+$$E[CP] \ge 2^{-n}$$
 
-By Parseval's identity:
+with equality at $2^{-n}$ only for a uniform output distribution. Since $\hat{P}_R(0) = 1$ (preservation of probability mass) and the vanishing premise zeroes the averaged non-trivial spectrum, $\sqrt{E[CP]} \ge 2^{-n/2}$. This is a lower-bound note on the average, NOT a per-input upper bound.
 
-$$CP(d_{in}) = \frac{1}{2^n} \sum_{\chi} |\hat{P}_R(\chi)|^2 = \frac{1}{2^n} \cdot (1 + 0 + 0 + \ldots) = 2^{-n}$$
+### 2.4 The Formula Value (Not a Per-Input Upper Bound)
 
-Since $\hat{P}_R(0) = 1$ (preservation of probability mass) and $\hat{P}_R(\chi) = 0$ for all $\chi \neq 0$.
+$$\sqrt{E[CP]} \ge 2^{-n/2}$$
 
-### 2.4 The Tight Bound
-
-$$P_{hull}(d_{in}, d_{out}) \leq \sqrt{CP(d_{in})} = 2^{-n/2}$$
-
-**Corollary.** The bound $2^{-n/2}$ is independent of:
+**Corollary.** The formula value $2^{-n/2}$ is independent of:
 - Number of rounds R (any R ≥ 1)
 - Linear layer structure M (any bijection)
 - Key schedule
 
-It depends only on the S-box Fourier-vanishing property and the block size n.
+It depends only on the S-box Fourier-vanishing property and the block size n. It does NOT bound any fixed $(d_{in}, d_{out})$ Hull: the R=1 witness 0x0001 reaches DP $2^{-2} = 0.25$, 64x over the $2^{-8}$ formula value at n=16.
 
 ### 2.5 Condition for Fourier Vanishing
 
@@ -171,15 +167,15 @@ This motivates the hull analysis: we need a bound on the **sum over all trails**
 
 ### 5.1 Main Theorem
 
-> **Theorem.** For SPN ciphers using an S-box whose DDT Fourier coefficients vanish ($\hat{S}(\chi) = 0$ for $\chi \neq 0$), the hull probability satisfies:
+> **Note (lower bound, average-case only).** For SPN ciphers using an S-box whose DDT Fourier coefficients vanish ($\hat{S}(\chi) = 0$ for $\chi \neq 0$), the input-averaged collision mass satisfies:
 >
-> $$P_{hull}(d_{in}, d_{out}) \leq 2^{-n/2}$$
+> $$E[CP] \ge 2^{-n}, \quad \text{hence } \sqrt{E[CP]} \ge 2^{-n/2}$$
 >
-> where n is the S-box bit width × words per round (block size).
+> where n is the S-box bit width × words per round (block size). This is NOT a per-input upper bound.
 
-**Proof:** See §2. This is the spectral hull method (§2) applied with Parseval + Cauchy-Schwarz.
+**Proof:** See §2. This is the spectral hull method (§2) applied with Parseval + Cauchy-Schwarz, averaged over inputs.
 
-For QUARTET (n = 16): **P_hull ≤ 2⁻⁸ = 1/256** (derived from Fourier vanishing via pen-and-paper Parseval + Cauchy-Schwarz; see §2).
+For QUARTET (n = 16): formula value **$2^{-8} = 1/256$** (derived from Fourier vanishing via pen-and-paper Parseval + Cauchy-Schwarz; see §2) is NOT a per-input upper bound — blocking witness 0x0001 at R=1 reaches DP $2^{-2} = 0.25$ (64x over).
 
 ### 5.2 Machine-Checked Premise
 
@@ -188,7 +184,7 @@ The arithmetic premise of the hull bound theorem — that 15 DDT Fourier coeffic
 - Zero axioms, zero `Admitted` proofs
 - First machine-checked Fourier vanishing proof as the arithmetic premise for spectral hull bounds
 
-The derivation from Fourier vanishing to P_hull ≤ 2⁻⁸ uses standard real-analysis (Parseval + Cauchy-Schwarz), documented as pen-and-paper in `formal/hull_bound_proof.md` §Steps 1–3.
+The derivation from Fourier vanishing to the lower-bound note $E[CP] \ge 2^{-n}$ uses standard real-analysis (Parseval + Cauchy-Schwarz), documented as pen-and-paper in `formal/hull_bound_proof.md` §Steps 1–3. No per-input upper bound is claimed.
 
 Verification steps:
 ```
@@ -196,19 +192,19 @@ Coq 8.18, time: vm_compute on concrete 4×4 DDT → reflexivity Qed
 fourier_coeff_1 … fourier_coeff_15 : all prove 0%Z
 ```
 
-### 5.3 Tightness (cited from prior analysis)
+### 5.3 Honest Note (Blocking Witness Refutes Upper-Bound Reading)
 
 | Metric | Value |
 |---------|-------|
-| Spectral bound (derived from Fourier vanishing via pen-and-paper Parseval + Cauchy-Schwarz) | 2⁻⁸ = 3.91 × 10⁻³ |
-| Cited empirical DP_max | 2⁻⁶·³⁸ = 1.20 × 10⁻² |
-| Gap | **3.07×** |
+| Spectral formula value (average-case, NOT an upper bound) | 2⁻⁸ = 3.91 × 10⁻³ |
+| R=1 blocking witness 0x0001 (S-box DDT[1][9]=4) | 2⁻² = 0.25 (64x over formula) |
+| Cited empirical DP_max | 2⁻⁶·³⁸ = 1.20 × 10⁻² (exceeds 2⁻⁸) |
 
-This gap is significantly tighter than typical single-trail bounds vs empirical values (~10¹⁷×). The cited empirical value comes from prior differential enumeration; it is not measured by this repo's automated test suite.
+The witness and the cited empirical value both exceed the $2^{-8}$ formula value, so no per-input upper-bound reading survives. The cited empirical value comes from prior differential enumeration; it is not measured by this repo's automated test suite.
 
 ### 5.4 Nilpotent Algebraic Confirmation (Independent Line)
 
-Separately, we verify M = I + N over GF(2) with N⁴ = 0 (proven in `coq/nilpotent.v`). The nilpotent expansion gives an upper bound of $2 \cdot 2^{-4R} = 2^{-63}$ at R = 16 — weaker than the spectral bound (2⁻⁸) but providing independent algebraic confirmation that the hull effect dominates the single-trail bound.
+Separately, we verify M = I + N over GF(2) with N⁴ = 0 (proven in `coq/nilpotent.v`). The nilpotent expansion gives an upper bound of $2 \cdot 2^{-4R} = 2^{-63}$ at R = 16 — stronger (smaller) than the spectral formula value (2⁻⁸) but still a single-trail-style line, not a measured Hull upper bound; the Hull effect dominates the Single-trail bound.
 
 ---
 
@@ -218,7 +214,7 @@ The spectral hull method applies whenever an S-box's DDT exhibits Fourier vanish
 
 ### 6.1 Results
 
-| S-box | Cipher | Fourier Vanishes? | P_hull Bound | Source |
+| S-box | Cipher | Fourier Vanishes? | Formula value (NOT a per-input upper bound) | Source |
 |-------|--------|-------------------|--------------|--------|
 | PRESENT | PRESENT | ✓ Yes | 2⁻² (n=4 per S-box) | `hull_bound_general.py` |
 | GIFT | GIFT-64 | ✓ Yes | 2⁻² | Same |
@@ -241,10 +237,10 @@ Camellia-s1 fails because its DDT column sums do not balance under all non-trivi
 ### 6.2 Method Relevance for Different Block Sizes
 
 For S-boxes with more than 4 bits:
-- AES (8-bit): P_hull ≤ 2⁻⁴ per S-box pass. For full AES (128-bit block, 10 rounds), the bound is still dominated by the single-trail bound at high round counts. The spectral method is most impactful for **low-round regimes** or **small-block constructions** where the single-trail bound is vacuous.
+- AES (8-bit): formula value 2⁻⁴ per S-box pass (NOT a per-input upper bound). For full AES (128-bit block, 10 rounds), the Single-trail bound is still the binding constraint at high round counts. The spectral formula is most discussed for **low-round regimes** or **small-block constructions** where the Single-trail bound is vacuous.
 
 For 4-bit S-boxes at small block sizes (the target of this paper):
-- The spectral bound becomes the binding constraint when R is moderate (e.g., R = 16, n = 16: spectral = 2⁻⁸, single-trail = 2⁻⁶⁴, empirical ≈ 2⁻⁶·³⁸).
+- The spectral formula value does NOT become a binding upper bound when R is moderate (e.g., R = 16, n = 16: formula = 2⁻⁸, Single-trail bound = 2⁻⁶⁴, empirical ≈ 2⁻⁶·³⁸ exceeds the formula; R=1 witness 0x0001 reaches 2⁻²).
 
 ### 6.3 Test Infrastructure
 
@@ -367,10 +363,10 @@ The spectral hull method is the distinguishing contribution of this work. QUARTE
 | S-box type | 4-bit (PRESENT) | 4-bit (PRESENT) | 8-bit ops | ARX | 4-bit | 5-bit |
 | Native 4-bit ops | ✓ All | Partial | No | No | Yes | No |
 | GE (enc-only) | ~166 | ~107 | ~550 | ~600 | ~1,040 | ~2,570 |
-| Provable bound (full R) | 2⁻⁶⁴ (single-trail), 2⁻⁸ (spectral hull) | 2⁻¹⁵⁰ (est.) | unknown | unknown | 2⁻¹⁵⁰ (est.) | 2⁻¹²⁸ |
+| Provable bound (full R) | 2⁻⁶⁴ (Single-trail bound); 2⁻⁸ spectral formula value, NOT a per-input upper bound (witness 2⁻²) | 2⁻¹⁵⁰ (est.) | unknown | unknown | 2⁻¹⁵⁰ (est.) | 2⁻¹²⁸ |
 | Status | Proposed | ISO/IEC 29192-2 | Withdrawn (NSA) | Withdrawn (NSA) | Research | NIST LWC Standard |
 
-**Note:** All "provable bound" entries except QUARTET's spectral hull are either estimates or single-trail bounds. QUARTET is the only design in this table with a **machine-checked spectral hull bound**.
+**Note:** All "provable bound" entries except QUARTET's spectral note are either estimates or Single-trail bounds. QUARTET's Spectral hull bound entry is a machine-checked Fourier-vanishing premise plus an average-case lower-bound note ($E[CP] \ge 2^{-n}$), NOT a per-input upper bound (blocking witness 0x0001: DP $2^{-2}$).
 
 ### 10.1 Niche Claim: FPE at < 200 GE
 
@@ -395,7 +391,7 @@ The following artifacts provide end-to-end reproducibility:
 | `python/cryptanalysis.py` | DDT/LAT/SAC/differential/linear/statistics/benchmark |
 | `compare.py` | Python-vs-C sanity check (20 random vectors) |
 | `cross_check.py` | C self-test + 65536×4 full-space roundtrip |
-| `hull_bound.py` | Spectral hull bound computation |
+| `hull_bound.py` | Spectral hull bound computation (formula + Fourier-premise check; lower-bound note, not a per-input upper bound) |
 | `hull_bound_general.py` | General S-box analyzer (13 S-boxes, 10 tests) |
 | `formal/hull_bound_proof.md` | Full mathematical proof document |
 
@@ -407,7 +403,7 @@ The following artifacts provide end-to-end reproducibility:
 | QUARTET roundtrip correctness | `coq/quartet_correct.v` | decrypt(enc(p,k),k) = p for all p, k |
 | SPRP advantage | `coq/quartet_sprp.v` | Single-query adv ≤ 2⁻⁶⁴ from wide-trail |
 | PRP bound (Mode 1) | `coq/prp_bound.v` | Feistel: Adv ≤ q²/2³³ + 2⁻⁶⁰ |
-| **Spectral hull bound** | **`coq/quartet_hull_bound.v`** | **P_hull ≤ 2⁻⁸, zero axioms** |
+| **Spectral hull bound (premise only)** | **`coq/quartet_hull_bound.v`** | **Fourier vanishing checked, zero axioms; no per-input upper bound claimed (witness DP 2^-2)** |
 | Spectral hull negative | `coq/camellia_negative_case.v` | F(6) = 100 ≠ 0; disproves Fourier vanishing for Camellia-s1 |
 | Nilpotent decomposition | `coq/nilpotent.v` | M = I+N, N⁴ = 0, M⁴ = I |
 | Mode 5 hybrid | `coq/mode5_fcf.v` | Game-hop bound, birthday bound, concrete instantiation |
@@ -467,10 +463,10 @@ Fourier vanishing is not accidental. Among 13 widely-used S-boxes, 12 satisfy th
 
 ### 13.2 Impact on Published Bounds
 
-Where previously only single-trail bounds were available (with enormous gaps to empirical values), the spectral method provides:
-1. A computable **upper bound** on the hull (analytical, not brute-force)
-2. A mechanism for **machine checking** (every step verifiable by computer)
-3. Near-**tightness** when Fourier vanishing holds (< 2× gap)
+Where previously only Single-trail bounds were available (with enormous gaps to empirical values), the spectral method provides:
+1. A computable **lower-bound note** on the average Hull mass ($E[CP] \ge 2^{-n}$) (analytical, not brute-force) — NOT a per-input upper bound
+2. A mechanism for **machine checking** the Fourier-vanishing premise (every arithmetic step verifiable by computer)
+3. An honest witness record when Fourier vanishing holds (R=1 witness 0x0001: DP $2^{-2}$, 64x over the $2^{-8}$ formula value)
 
 For low-round or small-block constructions where the single-trail bound is vacuous, the spectral hull becomes the binding security guarantee. For large-round-count ciphers (AES, PRESENT at 31+ rounds), the single-trail bound remains stronger — but the spectral method provides a complementary lens for understanding hull accumulation in regimes where it matters.
 
@@ -481,7 +477,7 @@ MILP-based trail enumeration (Bai et al., CHES 2014; Sun et al., FSE 2014) compu
 ### 13.4 Practical Significance
 
 For designers of 4-bit-native SPNs, the spectral method provides:
-- A quick filter: compute $\hat{S}(\chi)$ for all $\chi \neq 0$; if they all vanish, you have a guaranteed P_hull ≤ 2⁻ⁿˢᵒᵇ/²
+- A quick filter: compute $\hat{S}(\chi)$ for all $\chi \neq 0$; if they all vanish, you have the average-case note $\sqrt{E[CP]} \ge 2^{-n/2}$ — never a guaranteed per-input P_hull upper bound (check the R=1 witness first)
 - A certification tool: the bound is machine-checkable, reproducible, and independently verifiable
 - A design criterion: when choosing or designing an S-box, Fourier vanishing becomes a verifiable security property alongside DU, LAT, and algebraic degree
 

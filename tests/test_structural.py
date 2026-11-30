@@ -48,7 +48,10 @@ from cipher import quartet_encrypt  # noqa: E402
 
 # Configurable trace counts
 PYTHON_TRACES = int(os.environ.get("QUARTET_STRUCTURAL_TRACES", "10000"))
-T_THRESHOLD = 4.5
+try:
+    from tvla import T_THRESHOLD  # single owner: tests/tvla.py
+except ImportError:
+    T_THRESHOLD = 4.5
 
 
 class CountingList(list):
@@ -264,6 +267,15 @@ def run_c_structural_check(exe_path, n_traces, leaky=False, seed=0xCAFE):
     (key, plaintext) and returns the count. The counts are
     compared via Welch's t-test.
     """
+    if not exe_path.exists():
+        src = exe_path.with_suffix(".c")
+        try:
+            import subprocess as _sp
+            _sp.run(["gcc", "-O2", "-std=c11", "-I", str(_REPO_ROOT / "c"), "-I", str(_REPO_ROOT),
+                     "-o", str(exe_path), str(src)],
+                    check=True, capture_output=True, timeout=180)
+        except Exception:
+            return None
     if not exe_path.exists():
         return None
     import random

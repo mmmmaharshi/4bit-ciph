@@ -24,7 +24,7 @@ def parse_kat():
 
 def main():
     vecs=parse_kat(); print(f"KAT32: {len(vecs)} entries")
-    for k,p,c in vecs[:5]: assert cipher32.quartet32_encrypt(p,k)==c, "py mismatch"
+    for k,p,c in vecs: assert cipher32.quartet32_encrypt(p,k)==c, "py mismatch"
     import subprocess as sp
     proc=sp.Popen([str(EXE)], stdin=sp.PIPE, stdout=sp.PIPE, text=True, bufsize=1)
     for k,p,c in vecs:

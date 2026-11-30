@@ -96,11 +96,11 @@ def test_wide_trail_bound() -> None:
 
 
 def test_max_single_trail_dp() -> None:
-    """Verify max single-trail DP matches wide-trail bound."""
-    for R in [2, 4, 8, 16]:
+    """Verify max single-trail DP equals the spec bound values."""
+    for R, expected_log2 in [(2, -8.0), (4, -16.0), (8, -32.0), (16, -64.0)]:
         max_dp = max_single_trail_dp(R)
-        bound = wide_trail_bound(R)
-        assert math.isclose(max_dp, bound), f"R={R}: max_dp != bound"
+        assert math.log2(max_dp) == expected_log2, \
+            f"R={R}: max_dp = 2^{math.log2(max_dp):.2f}, expected 2^{expected_log2:.0f}"
 
     print("  [OK] Max single-trail DP matches wide-trail bound")
 

@@ -133,25 +133,6 @@ def test_tightness() -> None:
     print(f"  [OK] Bound is tight: gap = {gap:.2f}x (proven 2^-8 vs empirical 2^-6.38)")
 
 
-def test_collision_probability() -> None:
-    """Verify collision probability bound."""
-    # CP(din) = 2^{-n} for n = 16
-    ddt = build_ddt()
-    fourier_coeffs = compute_sbox_fourier_coefficients(ddt)
-    assert verify_fourier_vanishing(fourier_coeffs), \
-        "Fourier vanishing premise failed: S-box DDT changed"
-
-    cp_bound = 2.0 ** -16
-    
-    # This follows from Fourier vanishing: only chi=0 term contributes
-    # CP(din) = (1/2^n) * sum_{chi} |hat_P_R(chi)|^2 = (1/2^n) * 1 = 2^{-n}
-    
-    assert math.isclose(cp_bound, 2.0 ** -16), \
-        f"Expected CP = 2^-16, got {cp_bound}"
-    
-    print(f"  [OK] Collision probability: 2^-16 = {cp_bound:.6e}")
-
-
 def test_hull_bound_improvement() -> None:
     """
     Verify the hull bound improves on the single-trail bound.

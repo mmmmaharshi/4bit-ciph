@@ -187,18 +187,14 @@ def test_hull_bound_values():
     for name, sbox in [("PRESENT", PRESENT_SBOX), ("GIFT", GIFT_SBOX)]:
         result = analyze_sbox(sbox, name)
         assert result['applies'], f"{name}: Fourier vanishing premise failed"
-        n = len(sbox)
-        expected_bound = 2.0 ** (-n / 2)
-        assert result['bound'] == expected_bound, f"{name}: Hull bound should be 2^{-n/2}"
-        assert result['log2_bound'] == -n / 2, f"{name}: log2 bound should be {-n/2}"
+        assert result['bound'] == 2.0 ** -8, f"{name}: Hull bound should be 2^-8"
+        assert result['log2_bound'] == -8.0, f"{name}: log2 bound should be -8.0"
 
-    # For 8-bit S-box (AES): bound = 2^{-8/2} = 2^{-4} per S-box layer
+    # AES S-box has 256 entries: bound = 2^{-256/2} = 2^{-128}
     result = analyze_sbox(AES_SBOX, "AES")
     assert result['applies'], "AES: Fourier vanishing premise failed"
-    n = len(AES_SBOX)
-    expected_bound = 2.0 ** (-n / 2)
-    assert result['bound'] == expected_bound, f"AES: Hull bound should be 2^{-n/2}"
-    assert result['log2_bound'] == -n / 2, f"AES: log2 bound should be {-n/2}"
+    assert result['bound'] == 2.0 ** -128, "AES: Hull bound should be 2^-128"
+    assert result['log2_bound'] == -128.0, "AES: log2 bound should be -128.0"
 
 
 def test_fourier_coefficients_structure():

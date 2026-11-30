@@ -424,7 +424,6 @@ The following artifacts provide end-to-end reproducibility:
 | `tests/tvla.py` | Level 1 software TVLA (Welch t-test, Holm-Bonferroni) |
 | `tests/test_integral.py` | Integral / square attack analysis |
 | `tests/test_invariant.py` | Invariant subspace search |
-| `tests/test_feistel_security.py` | Heuristic Feistel clustering estimate |
 | `tests/generate_kat.py` | KAT regeneration from Python reference |
 | `tests/vectors/quartet_kat.txt` | Generated KAT (262,144 full-space + 13 spec vectors) |
 | `tests/fixtures/leaky_cipher.py` | Python negative-control SUT (TVLA validation) |
@@ -552,14 +551,13 @@ For designers of 4-bit-native SPNs, the spectral method provides:
 | `tests/fake_libc/` | Minimal libc headers for AST preprocessor | — |
 | `tests/test_integral.py` | Integral/square attack analysis | `cipher` |
 | `tests/test_invariant.py` | Invariant subspace search | `cipher` |
-| `tests/test_feistel_security.py` | Heuristic Feistel clustering estimate | `cipher` |
-| `tests/test_milp_opt.py` | MILP optimality verification | — |
 | `coq/quartet_correct.v` | QUARTET roundtrip correctness (Coq 8.18) | Coq stdlib |
 | `coq/present_wide_trail.v` | PRESENT wide-trail: DU=4, 31-round min 62 active S-boxes | Coq stdlib |
 | `coq/quartet_prp_derived.v` | PRP bound from wide-trail: quartet_sprp_adv ≤ 2⁻⁶⁴ | Coq stdlib |
 | `coq/quartet_sprp.v` | SPRP bound: single-query adv ≤ 2⁻⁶⁴ | Coq stdlib |
 | `coq/quartet_concrete.v` | Concrete QUARTET in Comp monad | Coq stdlib |
 | `coq/quartet_hull_bound.v` | **Spectral hull framework (Fourier vanishing checked; derivation uses pen-and-paper math)** | Coq stdlib |
+| `lean/QuartetFourier.lean` | Independent Fourier-vanishing cross-check (F(0)=256, F(chi≠0)=0 by `decide`) | Lean 4 core, no deps |
 | `coq/nilpotent.v` | M = I+N, N⁴ = 0, M⁴ = I | Coq stdlib |
 | `coq/prp_bound.v` | Mode 1 Feistel bound: Adv ≤ q²/2³³ + 2⁻⁶⁰ | Coq stdlib, QArith |
 | `coq/mode5_fcf.v` | Mode 5 FPE hybrid proof (FCF.Hybrid.ListHybrid) | Coq stdlib, FCF |

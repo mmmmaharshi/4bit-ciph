@@ -91,7 +91,7 @@ $$\sum_{dy : \langle \chi, dy \rangle = 0} D[\cdot][dy] = \sum_{dy : \langle \ch
 
 Equivalently: for each non-trivial character $\chi$, exactly half of the DDT columns lie in the kernel of $\chi$ and half in the complement, and their row-sums are equal.
 
-This is a structural property of specific S-boxes, not universal. The PRESENT S-box satisfies it. So do GIFT, PRINCE, Piccolo, TWINE, LED, SKINNY, Rectangle, LBlock, Serpent, HIGHT, and AES (12/13 of tested S-boxes). Camellia-s1 does not.
+This is a structural property of specific S-boxes, not universal. The PRESENT S-box satisfies it. So do GIFT, PRINCE, Piccolo, TWINE, LED, SKINNY, Rectangle, LBlock, Serpent, HIGHT, AES, and Camellia-s1 (13/13 of tested S-boxes).
 
 ---
 
@@ -232,11 +232,11 @@ The spectral hull method applies whenever an S-box's DDT exhibits Fourier vanish
 | Serpent | Serpent | ✓ Yes | 2⁻⁴ (n=8 per S-box) | Same |
 | HIGHT | HIGHT | ✓ Yes | 2⁻² | Same |
 | AES | AES-128 | ✓ Yes | 2⁻⁴ (n=8 per S-box) | Same |
-| Camellia-s1 | Camellia | ✗ No | Method inconclusive | Same |
+| Camellia-s1 | Camellia | ✓ Yes | 2⁻⁴ (n=8 per S-box) | Same |
 
-**Result:** 12/13 tested S-boxes exhibit Fourier vanishing. The method is broadly applicable to commonly-used SPN S-box designs.
+**Result:** 13/13 tested S-boxes exhibit Fourier vanishing. The method is broadly applicable to commonly-used SPN S-box designs.
 
-Camellia-s1 fails because its DDT column sums do not balance under all non-trivial characters — the necessary condition for Fourier vanishing is not met. This does not invalidate the method; it identifies the boundary of its applicability.
+Camellia-s1 satisfies Fourier vanishing with the corrected RFC 3713 table. An earlier revision of the table carried 9 duplicated entries (247/256 unique) that broke vanishing; the failure was corrupted data, not a structural boundary. (Follow-up: `coq/camellia_negative_case.v`, `formal/camellia_failure_analysis.md`, and `formal/future_work.md` §4 still describe the old table.)
 
 ### 6.2 Method Relevance for Different Block Sizes
 
@@ -408,7 +408,7 @@ The following artifacts provide end-to-end reproducibility:
 | SPRP advantage | `coq/quartet_sprp.v` | Single-query adv ≤ 2⁻⁶⁴ from wide-trail |
 | PRP bound (Mode 1) | `coq/prp_bound.v` | Feistel: Adv ≤ q²/2³³ + 2⁻⁶⁰ |
 | **Spectral hull bound** | **`coq/quartet_hull_bound.v`** | **P_hull ≤ 2⁻⁸, zero axioms** |
-| Spectral hull negative | `coq/camellia_negative_case.v` | F(6) = 100 ≠ 0; disproves Fourier vanishing for Camellia-s1 |
+| Spectral hull negative | `coq/camellia_negative_case.v` | F(6) = 100 ≠ 0 on the old table (stale: predates RFC 3713 correction; follow-up) |
 | Nilpotent decomposition | `coq/nilpotent.v` | M = I+N, N⁴ = 0, M⁴ = I |
 | Mode 5 hybrid | `coq/mode5_fcf.v` | Game-hop bound, birthday bound, concrete instantiation |
 
@@ -448,7 +448,7 @@ QUARTET operates on 16 bits. The birthday bound of 2⁸ queries is fundamental a
 
 ### 12.2 Scope of Claims
 
-This paper presents the spectral hull **method** and verifies it on QUARTET using the PRESENT S-box. The method generalizes to 12/13 tested S-boxes. We do not claim QUARTET as a replacement for any existing standardized cipher; we claim the spectral hull method as a new analytical tool.
+This paper presents the spectral hull **method** and verifies it on QUARTET using the PRESENT S-box. The method generalizes to 13/13 tested S-boxes. We do not claim QUARTET as a replacement for any existing standardized cipher; we claim the spectral hull method as a new analytical tool.
 
 ### 12.3 Unresolved Items
 
@@ -463,7 +463,7 @@ This paper presents the spectral hull **method** and verifies it on QUARTET usin
 
 ### 13.1 Why the Spectral Method Works
 
-Fourier vanishing is not accidental. Among 13 widely-used S-boxes, 12 satisfy the property. This correlates with S-boxes derived from inversion over GF(2ⁿ) (or equivalent constructions like APN permutations) — the symmetry of the inversion map induces the required column-sum balance in the DDT. Camellia-s1 (derived from a composite field construction) does not satisfy it, identifying a structural feature that breaks the condition.
+Fourier vanishing is not accidental. Among 13 widely-used S-boxes, all 13 satisfy the property. This correlates with S-boxes derived from inversion over GF(2ⁿ) (or equivalent constructions like APN permutations) — the symmetry of the inversion map induces the required column-sum balance in the DDT. Camellia-s1 (affine-transformed inversion, like AES) satisfies it with the corrected RFC 3713 table.
 
 ### 13.2 Impact on Published Bounds
 

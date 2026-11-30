@@ -51,13 +51,13 @@ $$P_{hull}(d_{in}, d_{out}) \leq \sqrt{CP(d_{in})} = 2^{-n/2}$$
 | File | Result | Witness |
 |------|--------|---------|
 | `coq/quartet_hull_bound.v` | PRESENT S-box HAS Fourier vanishing | $\hat{S}(\chi) = 0$ for all $\chi \in \{1..15\}$ |
-| `coq/camellia_negative_case.v` | Camellia-s1 does NOT have Fourier vanishing | $\hat{S}(6) = 100/65536 \neq 0$ |
+| `coq/camellia_negative_case.v` | STALE: proves non-vanishing for a corrupted table (247/256 unique); corrected RFC 3713 SBOX1 vanishes | $\hat{S}(6) = 100/65536 \neq 0$ on old data |
 
-Both files prove their claims by exhaustive $vm\_compute$ + $reflexivity$. Together they demonstrate that Fourier vanishing is a real property of certain S-boxes, not vacuous or universal.
+The QUARTET file proves its claim by exhaustive $vm\_compute$ + $reflexivity$, demonstrating that Fourier vanishing is a real property of deployed S-boxes, not vacuous. (The Camellia file is internally consistent but proves non-vanishing for the corrupted table — follow-up.)
 
 **Important:** These files verify only the arithmetic premise — that specific DDT Fourier coefficients are zero. The cryptographic implication (Fourier vanishing → P_hull ≤ 2⁻ⁿᐟ²) uses Parseval's identity + Cauchy-Schwarz in ℝ, which is NOT formalized in Coq. Those derivation steps require Reals/Coquelicot libraries and are documented as pen-and-paper above.
 
-Applied to 13 ciphers (12/13 satisfy Fourier vanishing):
+Applied to 13 ciphers (13/13 satisfy Fourier vanishing):
 
 | Cipher | S-box width | Block size | Condition met? | Bound |
 |--------|-------------|------------|----------------|-------|
@@ -74,9 +74,9 @@ Applied to 13 ciphers (12/13 satisfy Fourier vanishing):
 | Serpent | 8-bit | 128-bit | ✓ Yes | 2⁻⁶⁴ |
 | HIGHT | 4-bit | 128-bit | ✓ Yes | 2⁻⁶⁴ |
 | AES-128 | 8-bit | 128-bit | ✓ Yes | 2⁻⁶⁴ |
-| Camellia-s1 | 4-bit | varies | ✗ No | Inconclusive |
+| Camellia-s1 | 8-bit | varies | ✓ Yes | 2⁻⁶⁴ |
 
-The Camellia failure does not invalidate the method — it identifies the structural boundary. S-boxes derived from field inversion over GF(2ᵐ) satisfy Fourier vanishing; composite-field constructions may not.
+The earlier Camellia failure was a corrupted table (9 duplicated entries), not a structural boundary — the corrected RFC 3713 SBOX1 satisfies Fourier vanishing like the other inversion-based S-boxes.
 
 ---
 
@@ -107,7 +107,7 @@ Gap = 3.07× — orders of magnitude better than typical published bounds/empiri
 - Combined with MILP-based single-trail enumeration (Bai et al., CHES 2014), both directions of the bound are addressed
 
 ### Limitations
-- Requires Fourier vanishing — satisfied by 12/13 tested common S-boxes, but not universal
+- Requires Fourier vanishing — satisfied by 13/13 tested common S-boxes, but not universal
 - At high round counts (e.g. AES at 10 rounds), the single-trail bound typically dominates
 - The spectral method is most impactful at low-to-moderate round counts and small block sizes
 

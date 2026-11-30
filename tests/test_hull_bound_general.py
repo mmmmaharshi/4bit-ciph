@@ -147,19 +147,22 @@ def test_fourier_vanishing_hight():
     assert result['applies'], "HIGHT S-box should have vanishing Fourier coefficients"
 
 
-def test_camellia_fails_vanishing():
-    """Test that Camellia S-box does NOT have Fourier vanishing.
+def test_camellia_satisfies_vanishing():
+    """Test that Camellia-s1 (RFC 3713 SBOX1) has Fourier vanishing.
 
-    This is important: it shows the hull bound is non-trivial and doesn't
-    apply to all S-boxes.
+    Regression guard for the corrected 256-entry permutation table:
+    an earlier revision carried 9 duplicated entries (247/256 unique),
+    which broke vanishing. SBOX1[0x3d] == 86 per the RFC 3713 example.
     """
+    assert len(set(CAMELLIA_S1)) == 256, "Camellia-s1 must be a permutation"
+    assert CAMELLIA_S1[0x3D] == 86, "RFC 3713 example: SBOX1[0x3d] == 86"
     result = check_fourier_vanishing(CAMELLIA_S1)
-    assert not result['applies'], "Camellia S-box should NOT have vanishing Fourier coefficients"
-    assert result['max_nontrivial'] > 1e-10, "Camellia should have non-zero coefficients"
+    assert result["applies"], "Camellia-s1 should have vanishing Fourier coefficients"
+    assert result["max_nontrivial"] < 1e-10, "Camellia coefficients should vanish"
 
 
 def test_all_sboxes_applicable():
-    """Test that the covered S-box set is exactly the 12 vanishing ones."""
+    """Test that the covered S-box set is exactly the 13 vanishing ones."""
     sboxes = [
         ("PRESENT", PRESENT_SBOX),
         ("GIFT-64", GIFT_SBOX),
@@ -173,6 +176,7 @@ def test_all_sboxes_applicable():
         ("Serpent-S0", SERPENT_S0),
         ("HIGHT", HIGHT_SBOX),
         ("AES", AES_SBOX),
+        ("Camellia-s1", CAMELLIA_S1),
     ]
 
     applicable = [name for name, sbox in sboxes

@@ -100,7 +100,7 @@ No tightness is claimed: the witness refutes any per-input upper-bound reading o
 ### For the Field
 - Provides a **computable lower-bound note** ($E[CP] \ge 2^{-n}$) on average Hull mass where previously only heuristic enumeration existed (NOT a per-input upper bound)
 - Connects differential cryptanalysis with Fourier analysis on finite abelian groups
-- Offers a quick design criterion: check $\hat{S}(\chi)$ for all χ ≠ 0; if they vanish, you have a guaranteed bound
+- Offers a quick design criterion: check $\hat{S}(\chi)$ for all χ ≠ 0; if they vanish, you have an average-case lower-bound note ($E[CP] \ge 2^{-n}$), never a per-input upper bound
 
 ### For Construction Design
 - Small-block SPNs (the target of this work) gain a meaningful security guarantee beyond single-trail bounds

@@ -2,14 +2,16 @@
 QUARTET — Spectral Hull Bound method.
 
 Verifies that the PRESENT S-box DDT Fourier coefficients vanish for all non-trivial
-characters (machine-checked in coq/quartet_hull_bound.v). The hull bound P_hull ≤ 2⁻ⁿᐟ²
-follows from standard real-analysis (Parseval + Cauchy-Schwarz), documented as pen-paper
+characters (machine-checked in coq/quartet_hull_bound.v). The average-case lower-bound
+note E[CP] >= 2^{-n} (hence sqrt(E[CP]) >= 2^{-n/2}) follows from standard
+real-analysis (Parseval + Cauchy-Schwarz), documented as pen-paper
 in formal/hull_bound_proof.md. This module implements both the Fourier check and the
-theoretical formula.
+theoretical formula. No per-input upper bound is claimed.
 
-Theorem (Spectral Hull Bound, average-case only):
+Note (Spectral Hull Bound, average-case lower bound only):
     For QUARTET with R rounds and block size n = 16, the input-averaged
-    hull quantity satisfies sqrt(E[CP]) = 2^{-n/2} = 2^{-8} = 1/256.
+    collision mass satisfies E[CP] >= 2^{-n} = 2^{-16}, hence
+    sqrt(E[CP]) >= 2^{-n/2} = 2^{-8} = 1/256.
 
     This is NOT a worst-case bound for each fixed non-zero din:
     R=1 witness 0x0001 reaches DP 2^-2 = 0.25 (64x over 2^-8).
@@ -18,6 +20,7 @@ Theorem (Spectral Hull Bound, average-case only):
 
 Mano H. | 2026
 """
+
 from __future__ import annotations
 
 import math
@@ -48,7 +51,7 @@ def build_ddt() -> list[list[int]]:
 
 def popcount(x: int) -> int:
     """Count the number of set bits in x."""
-    return bin(x).count('1')
+    return bin(x).count("1")
 
 
 def compute_sbox_fourier_coefficients(ddt: list[list[int]]) -> dict[int, float]:
@@ -108,7 +111,12 @@ def apply_linear_layer_to_char(chi: int) -> int:
     """Apply the FullMix linear layer to a character."""
     chi_nibbles = [(chi >> (12 - 4 * i)) & 0xF for i in range(4)]
     result_nibbles = linear_layer(chi_nibbles)
-    return (result_nibbles[0] << 12) | (result_nibbles[1] << 8) | (result_nibbles[2] << 4) | result_nibbles[3]
+    return (
+        (result_nibbles[0] << 12)
+        | (result_nibbles[1] << 8)
+        | (result_nibbles[2] << 4)
+        | result_nibbles[3]
+    )
 
 
 def compute_r_round_fourier(chi: int, R: int, sbox_fourier: dict[int, float]) -> float:
@@ -132,8 +140,9 @@ def theoretical_hull_bound_formula(block_size: int = 16) -> float:
     THEORETICAL FORMULA ONLY — not derived from the cipher.
 
     This returns 2^{-n/2} as a closed-form expression. It encodes the
-    spectral hull bound *average-case result* (if Fourier vanishing holds,
-    then sqrt(E[CP]) = 2^{-n/2}). It is NOT a per-input worst-case bound.
+    spectral hull bound *average-case lower-bound note* (if Fourier vanishing
+    holds, then sqrt(E[CP]) >= 2^{-n/2}). It is NOT a per-input worst-case
+    upper bound: R=1 witness 0x0001 reaches DP 2^-2 = 0.25 (64x over 2^-8).
     It does NOT compute or verify the bound from the cipher; verification of
     the premise (Fourier vanishing) is done separately via
     build_ddt() + compute_sbox_fourier_coefficients().
@@ -150,11 +159,10 @@ def theoretical_hull_bound_formula(block_size: int = 16) -> float:
 
 def compute_collision_probability(block_size: int = 16) -> float:
     """
-    Compute the collision probability bound.
+    Compute the average collision-mass reference value.
 
-    CP(din) = (1/2^n) * sum_{chi} |hat_P_R(chi)|^2 = 2^{-n}
-
-    since hat_P_R(chi) = 0 for chi != 0 and hat_P_R(0) = 1.
+    E[CP] >= 2^{-n} (lower-bound note on the input average; NOT a per-input
+    upper bound — R=1 witness 0x0001 gives CP-relevant DP 2^-2).
     """
     return 2.0 ** (-block_size)
 
@@ -164,9 +172,10 @@ def verify_hull_bound(R: int = 16, block_size: int = 16) -> HullVerification:
     Verify the hull bound verification steps for QUARTET.
 
     Note: This verifies the Fourier vanishing premise computationally.
-    The hull bound derivation from Fourier vanishing uses standard real-analysis
-    (Parseval + Cauchy-Schwarz), documented as pen-and-paper in
-    formal/hull_bound_proof.md §Steps 1–3. It is NOT derived from cipher computation here.
+    The lower-bound note E[CP] >= 2^{-n} from Fourier vanishing uses standard
+    real-analysis (Parseval + Cauchy-Schwarz), documented as pen-and-paper in
+    formal/hull_bound_proof.md §Steps 1–3. It is NOT derived from cipher computation
+    here, and it is NOT a per-input upper bound (R=1 witness 0x0001: DP 2^-2).
 
     Returns a dictionary with the verification results.
     """
@@ -197,13 +206,13 @@ def verify_hull_bound(R: int = 16, block_size: int = 16) -> HullVerification:
     collision_prob = compute_collision_probability(block_size)
 
     return {
-        'fourier_vanishing': fourier_vanishing,
-        'sbox_layer_vanishing': sbox_layer_vanishing,
-        'r_round_vanishing': r_round_vanishing,
-        'hull_bound': hull_bound,
-        'collision_probability': collision_prob,
-        'log2_hull_bound': math.log2(hull_bound),
-        'log2_collision_probability': math.log2(collision_prob),
+        "fourier_vanishing": fourier_vanishing,
+        "sbox_layer_vanishing": sbox_layer_vanishing,
+        "r_round_vanishing": r_round_vanishing,
+        "hull_bound": hull_bound,
+        "collision_probability": collision_prob,
+        "log2_hull_bound": math.log2(hull_bound),
+        "log2_collision_probability": math.log2(collision_prob),
     }
 
 
@@ -216,19 +225,35 @@ if __name__ == "__main__":
     results = verify_hull_bound(R=16, block_size=16)
 
     print("Verification Results:")
-    print(f"  Fourier vanishing (hat_S(chi) = 0 for chi != 0): {results['fourier_vanishing']}")
+    print(
+        f"  Fourier vanishing (hat_S(chi) = 0 for chi != 0): {results['fourier_vanishing']}"
+    )
     print(f"  S-box layer Fourier vanishing: {results['sbox_layer_vanishing']}")
     print(f"  R-round Fourier vanishing: {results['r_round_vanishing']}")
     print()
-    print(f"  Avg collision mass E[CP] = 2^{results['log2_collision_probability']:.2f} (average over inputs)")
-    print(f"  Avg hull quantity sqrt(E[CP]) = 2^{results['log2_hull_bound']:.2f} (NOT per-input worst-case)")
+    print(
+        f"  Avg collision mass E[CP] = 2^{results['log2_collision_probability']:.2f} (average over inputs)"
+    )
+    print(
+        f"  Avg hull quantity sqrt(E[CP]) = 2^{results['log2_hull_bound']:.2f} (NOT per-input worst-case)"
+    )
     print()
     print(f"  Theoretical hull bound: 2^-8 = {results['hull_bound']:.6e}")
     print(f"  Empirical DP_max: 2^-6.38 = {2**-6.38:.6e}")
-    print(f"  Ratio: empirical 2^-6.38 exceeds formula 2^-8 by {2**-6.38 / results['hull_bound']:.2f}x; worst-case reading refuted")
+    print(
+        f"  Ratio: empirical 2^-6.38 exceeds formula 2^-8 by {2**-6.38 / results['hull_bound']:.2f}x; worst-case reading refuted"
+    )
     print()
 
-    if all([results['fourier_vanishing'], results['sbox_layer_vanishing'], results['r_round_vanishing']]):
-        print("VERIFICATION COMPLETE: Fourier vanishing premise verified. Average-case bound derived via standard real-analysis (pen-and-paper).")
+    if all(
+        [
+            results["fourier_vanishing"],
+            results["sbox_layer_vanishing"],
+            results["r_round_vanishing"],
+        ]
+    ):
+        print(
+            "VERIFICATION COMPLETE: Fourier vanishing premise verified. Average-case bound derived via standard real-analysis (pen-and-paper)."
+        )
     else:
         print("PROOF FAILED: Some verification steps did not pass.")

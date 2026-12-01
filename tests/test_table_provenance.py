@@ -140,10 +140,12 @@ def test_python_c_present_tables_agree():
 
 def test_bitsliced_matches_table():
     # Independent representation: ANF circuit vs lookup table.
-    for x in range(16):
-        v = x | (x << 4) | (x << 8) | (x << 12)
+    # Exhaustive over all 65536 packed states (mixed nibbles): catches
+    # lane swaps or cross-wiring that uniform-nibble inputs would miss.
+    for v in range(65536):
         o = sbox_bitsliced(v)
-        assert [(o >> s) & 0xF for s in (0, 4, 8, 12)] == [SBOX[x]] * 4
+        assert [(o >> s) & 0xF for s in (0, 4, 8, 12)] == \
+            [SBOX[(v >> s) & 0xF] for s in (0, 4, 8, 12)]
 
 
 def test_pinned_du_present_aes():

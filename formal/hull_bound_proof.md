@@ -51,9 +51,8 @@ Per-input $CP(d_{in})$ is NOT bounded above by $2^{-n}$: blocking witness (QUART
 | File | Result | Witness |
 |------|--------|---------|
 | `coq/quartet_hull_bound.v` | PRESENT S-box HAS Fourier vanishing | $\hat{S}(\chi) = 0$ for all $\chi \in \{1..15\}$ |
-| `coq/camellia_negative_case.v` | STALE: proves non-vanishing for a corrupted table (247/256 unique); corrected RFC 3713 SBOX1 vanishes | $\hat{S}(6) = 100/65536 \neq 0$ on old data |
 
-The QUARTET file proves its claim by exhaustive $vm\_compute$ + $reflexivity$, demonstrating that Fourier vanishing is a real property of deployed S-boxes, not vacuous. (The Camellia file is internally consistent but proves non-vanishing for the corrupted table — follow-up.)
+The QUARTET file proves its claim by exhaustive $vm\_compute$ + $reflexivity$. An earlier Camellia negative-case file proved F(6)=100 over a corrupted 247/256 table; Python replication reproduces F(6)=100 on that table and F(6)=0 with all 255 chi vanishing on the corrected RFC 3713 table, so the file was removed (history in SPEC §11).
 
 **Important:** These files verify only the arithmetic premise — that specific DDT Fourier coefficients are zero. The cryptographic note (Fourier vanishing → $E[CP] \ge 2^{-n}$) uses Parseval's identity + Cauchy-Schwarz in ℝ, which is NOT formalized in Coq. Those derivation steps require Reals/Coquelicot libraries and are documented as pen-and-paper above. No per-input $P_{hull} \le 2^{-n/2}$ is claimed.
 
@@ -103,12 +102,12 @@ No tightness is claimed: the witness refutes any per-input upper-bound reading o
 - Offers a quick design criterion: check $\hat{S}(\chi)$ for all χ ≠ 0; if they vanish, you have an average-case lower-bound note ($E[CP] \ge 2^{-n}$), never a per-input upper bound
 
 ### For Construction Design
-- Small-block SPNs (the target of this work) gain a meaningful security guarantee beyond single-trail bounds
+- Small-block SPNs (the target of this work) gain a machine-checkable average-case note beyond single-trail bounds — never a per-input guarantee (the R=1 witness stands)
 - Large-block SPNs (AES, PRESENT) retain single-trail bounds as stronger guarantees, but the spectral method provides complementary analytical insight
-- Combined with MILP-based single-trail enumeration (Bai et al., CHES 2014), both directions of the bound are addressed
+- Combined with MILP-based single-trail enumeration (Bai et al., CHES 2014), the single-trail direction keeps its per-input guarantee while the spectral direction contributes only the average-case note
 
 ### Limitations
-- Requires Fourier vanishing — satisfied by 13/13 tested common S-boxes, but not universal
+- Requires Fourier vanishing — satisfied by 13/13 tested common S-boxes. As coded, the check is trivial for every bijection (each DDT column sums to the table size), so it is a bijectivity check, not a selective S-box criterion
 - At high round counts (e.g. AES at 10 rounds), the single-trail bound typically dominates
 - The spectral method is most impactful at low-to-moderate round counts and small block sizes
 

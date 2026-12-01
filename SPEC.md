@@ -232,7 +232,7 @@ The spectral hull method applies whenever an S-box's DDT exhibits Fourier vanish
 
 **Result:** 13/13 tested S-boxes exhibit Fourier vanishing. The method is broadly applicable to commonly-used SPN S-box designs.
 
-Camellia-s1 satisfies Fourier vanishing with the corrected RFC 3713 table. An earlier revision of the table carried 9 duplicated entries (247/256 unique) that broke vanishing; the failure was corrupted data, not a structural boundary. (Follow-up: `coq/camellia_negative_case.v`, `formal/camellia_failure_analysis.md`, and `formal/future_work.md` §4 still describe the old table.)
+Camellia-s1 satisfies Fourier vanishing with the corrected RFC 3713 table. An earlier revision of the table carried 9 duplicated entries (247/256 unique) that broke vanishing; the failure was corrupted data, not a structural boundary. The obsolete negative-case proof and its analysis were removed (Python replication: the old Coq lemma F(6)=100 reproduces exactly over the corrupted table; the corrected table gives F(6)=0 with all 255 chi vanishing).
 
 ### 6.2 Method Relevance for Different Block Sizes
 
@@ -404,7 +404,6 @@ The following artifacts provide end-to-end reproducibility:
 | SPRP advantage | `coq/quartet_sprp.v` | Single-query adv ≤ 2⁻⁶⁴ from wide-trail |
 | PRP bound (Mode 1) | `coq/prp_bound.v` | Feistel: Adv ≤ q²/2³³ + 2⁻⁶⁰ |
 | **Spectral hull bound (premise only)** | **`coq/quartet_hull_bound.v`** | **Fourier vanishing checked, zero axioms; no per-input upper bound claimed (witness DP 2^-2)** |
-| Spectral hull negative | `coq/camellia_negative_case.v` | F(6) = 100 ≠ 0 on the old table (stale: predates RFC 3713 correction; follow-up) |
 | Nilpotent decomposition | `coq/nilpotent.v` | M = I+N, N⁴ = 0, M⁴ = I |
 | Mode 5 hybrid | `coq/mode5_fcf.v` | Game-hop bound, birthday bound, concrete instantiation |
 
@@ -472,7 +471,7 @@ For low-round or small-block constructions where the single-trail bound is vacuo
 
 ### 13.3 Relationship to MILP Approaches
 
-MILP-based trail enumeration (Bai et al., CHES 2014; Sun et al., FSE 2014) computes minimum active S-box counts over R rounds, yielding single-trail bounds. The spectral hull method is orthogonal: it bounds the **sum over all trails**, not individual ones. Combining both approaches (MILP for single-trail, spectral for hull) provides both directions of the bound. This paper focuses on the spectral direction.
+MILP-based trail enumeration (Bai et al., CHES 2014; Sun et al., FSE 2014) computes minimum active S-box counts over R rounds, yielding single-trail bounds. The spectral hull method is orthogonal: it states an average-case lower-bound note on total Hull mass ($E[CP] \ge 2^{-n}$), never a per-input upper bound on the sum over all trails. MILP keeps the binding per-input guarantee for single trails; the spectral note complements it with a machine-checkable average-case statement. This paper focuses on the spectral direction.
 
 ### 13.4 Practical Significance
 
@@ -533,7 +532,7 @@ For designers of 4-bit-native SPNs, the spectral method provides:
 | `python/hull_bound.py` | Spectral hull method (Fourier analysis; formula returns 2⁻ⁿᐟ² assuming Fourier vanishing) | `cipher` |
 | `tests/test_hull_bound.py` | Spectral hull tests (8 tests) | `hull_bound` |
 | `python/hull_bound_general.py` | General S-box analyzer (applies to any S-box) | stdlib |
-| `tests/test_hull_bound_general.py` | Generalizer tests (10 tests, 6 ciphers) | `hull_bound_general` |
+| `tests/test_hull_bound_general.py` | Generalizer tests (17 tests, 13 ciphers) | `hull_bound_general` |
 | `tests/test_bounds.py` | Wide-trail bound (diff + linear, 2/4/8/16 rounds) | `cipher` |
 | `tests/test_bounds32.py` | QUARTET-32 wide-trail bound | `cipher32` |
 | `tests/test_constant_time.py` | AST-verified constant-time core | `cipher`, `pycparser` |

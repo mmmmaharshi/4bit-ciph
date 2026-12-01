@@ -21,6 +21,7 @@ if str(_REPO_ROOT / "python") not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT / "python"))
 
 from diffusion_search import (
+    T7_SUPPORT,
     apply16,
     circulant16,
     invert16,
@@ -103,9 +104,9 @@ def test_invert16_roundtrips_through_apply():
 
 
 def test_ticket7_candidate_screen_min_w3_is_eight():
-    # Measured candidate: circulant support [1,2,4,9,10,13,14] (seed 20261201).
+    # Measured candidate (seed 20261201 search).
     # screen_min == 8 attains the 1 + col-weight cap — necessary, not sufficient.
-    m = circulant16([1, 2, 4, 9, 10, 13, 14])
+    m = circulant16(T7_SUPPORT)
     assert is_invertible(m)
     assert xor_cost(m) == 96
     assert screen_min(m, max_in_weight=2) == 8

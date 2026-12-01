@@ -129,11 +129,13 @@ def test_r_round_fourier_vanishing():
 
 def test_collision_probability():
     """
-    Test the collision probability bound.
+    Test the average-case collision-mass note.
 
-    CP(din) = (1/2^n) * sum_{chi} |hat_P_R(chi)|^2 = 2^{-n}
-
-    since hat_P_R(chi) = 0 for chi != 0 and hat_P_R(chi) = 1 for chi = 0.
+    E[CP] >= 2^{-n} (hence sqrt(E[CP]) >= 2^{-n/2}), with equality at
+    2^{-n} for a uniform output distribution. This is a lower-bound note
+    on the input average, NOT a per-input upper bound: the R=1 witness
+    0x0001 reaches full-block DP 2^-2 = 0.25 and the cited empirical
+    DP_max ~= 2^-6.38 both exceed the 2^-8 formula value.
     The vanishing premise is verified from the cipher S-box DDT below,
     so this test fails if the S-box (not just the formula text) changes.
     """
@@ -149,9 +151,12 @@ def test_collision_probability():
 
 def test_hull_bound():
     """
-    Test the spectral hull bound.
+    Test the spectral formula value as an average-case note.
 
-    P_hull(din, dout) <= sqrt(CP(din)) = 2^{-n/2} = 2^{-8}
+    sqrt(E[CP]) >= 2^{-n/2} = 2^{-8} is a lower-bound note on the input
+    average, NOT a per-input upper bound P_hull(din, dout) <= 2^{-8}:
+    the R=1 witness 0x0001 reaches DP 2^-2 = 0.25 (64x over) and the
+    cited empirical DP_max ~= 2^-6.38 also exceeds 2^-8.
 
     The vanishing premise is verified from the cipher S-box DDT below,
     so this test fails if the S-box (not just the formula text) changes.
@@ -182,14 +187,14 @@ def test_hull_bound_verification():
 
 def test_empirical_consistency():
     """
-    Test that the hull bound is consistent with measured cipher quantities.
+    Test that the average-case note is consistent with measured quantities.
 
     Measures the maximum single-S-box differential probability from the
     cipher S-box DDT (DU/16 = 2^-2 for the PRESENT S-box) and checks the
-    multi-round hull bound (2^-8) sits below it, as required for a
-    non-vacuous bound chain. The 2^-6.38 full-cipher empirical value remains
-    cited from test_hull_empirical.c (full-space C enumeration), which this
-    Python test does not re-run.
+    formula value (2^-8) sits below it. Neither the formula value nor the
+    cited full-cipher empirical DP_max (~2^-6.38, from test_hull_empirical.c
+    full-space C enumeration, not re-run here) is a per-input upper bound:
+    the R=1 witness 0x0001 reaches DP 2^-2 = 0.25, 64x over 2^-8.
     """
     ddt = build_ddt()
     max_entry = max(ddt[dx][dy] for dx in range(1, 16) for dy in range(16))

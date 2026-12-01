@@ -29,6 +29,7 @@ from hull_bound import (
     theoretical_hull_bound_formula,
     verify_fourier_vanishing,
 )
+from hull_bound_general import CAMELLIA_S1
 
 
 def _r1_max_dp(ddt: list[list[int]], a: int) -> float:
@@ -69,6 +70,19 @@ def test_worst_case_scope_blocked() -> None:
     assert r1_max > worst_formula  # 64x violation blocks worst-case scope
 
 
+def test_ddt_column_sums_are_16() -> None:
+    """Bijectivity triviality guard: every DDT column sums to 16."""
+    ddt = build_ddt()
+    for dy in range(16):
+        assert sum(ddt[dx][dy] for dx in range(16)) == 16
+
+
+def test_camellia_s1_permutation_guard() -> None:
+    """Camellia-s1 table guard: 256/256 unique, RFC 3713 spot-check."""
+    assert len(set(CAMELLIA_S1)) == 256
+    assert CAMELLIA_S1[0x3D] == 86
+
+
 def test_full_space_weight_table() -> None:
     """All 65535 non-zero inputs classified; per-weight maxima exact."""
     ddt = build_ddt()
@@ -95,6 +109,10 @@ def main() -> int:
     print("  [OK] R=1 witness DP is 2^-2")
     test_worst_case_scope_blocked()
     print("  [OK] worst-case scope blocked")
+    test_ddt_column_sums_are_16()
+    print("  [OK] DDT column sums are 16")
+    test_camellia_s1_permutation_guard()
+    print("  [OK] Camellia-s1 permutation guard")
     test_full_space_weight_table()
     print("  [OK] full-space weight table")
     print("PASS")

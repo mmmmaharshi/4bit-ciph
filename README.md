@@ -2,21 +2,21 @@
 
 > **⚠️ Research pre-release — unverified by peer review.** All results are author-directed cryptanalysis pending independent verification. Related-key security is not addressed; side-channel resistance is untested at Level 2 (hardware). Claims about tightness relative to published bounds are based on internal analysis only and have not been confirmed by third parties. For academic citation purposes, treat all numbers as provisional.
 
-Machine-checked proofs (Coq, zero axioms) verifying that when an S-box's DDT Fourier coefficients vanish, the bound P_hull ≤ 2^{-n/2} *follows* from standard real-analysis arguments (Parseval + Cauchy-Schwarz). For QUARTET (PRESENT S-box, 16-bit block): the 15 Fourier coefficients are machine-checked; the derivation to a hull bound of 2⁻⁸ uses pen-and-paper math not formalized in Coq. Verified on 13 ciphers (Fourier vanishing holds for 12/13).
+Machine-checked proofs (Coq, zero axioms) verifying the Fourier-vanishing premise: when an S-box's DDT Fourier coefficients vanish, an average-case lower-bound note ($E[CP] \ge 2^{-n}$) *follows* from standard real-analysis arguments (Parseval + Cauchy-Schwarz) — never a per-input upper bound (R=1 witness 0x0001 reaches DP $2^{-2}$, 64x over the $2^{-8}$ formula value). For QUARTET (PRESENT S-box, 16-bit block): the 15 Fourier coefficients are machine-checked; the derivation to the $2^{-8}$ formula value uses pen-and-paper math not formalized in Coq. Verified on 13 ciphers (Fourier vanishing holds for 13/13; as coded the check is trivial for every bijection).
 
 This repository also contains **QUARTET**, a 16-bit block cipher using the PRESENT S-box, used as the primary case study to demonstrate the spectral hull method. See `SPEC.md` for the full specification.
 
 ## What This Paper Contributes
 
-### 1. Spectral Hull Bound Method
+### 1. Spectral Hull Bound Method (average-case note; universal reading retracted)
 
-A general technique for bounding the differential hull (sum over all trails) in SPN ciphers using Fourier analysis on the differential distribution table. If $\hat{S}(\chi) = 0$ for all non-trivial characters $\chi$, then:
+A Fourier technique for studying the differential hull (sum over all trails) in SPN ciphers via the differential distribution table. If $\hat{S}(\chi) = 0$ for all non-trivial characters $\chi$, then:
 
-$$P_{hull}(d_{in}, d_{out}) \leq 2^{-n/2}$$
+$$E[CP] \ge 2^{-n}$$
 
-where n is the block size. Independent of rounds and linear layer structure.
+where n is the block size — an average-case lower-bound note, independent of rounds and linear layer structure, never a per-input upper bound.
 
-**Result:** Spectral bound $2^{-8}$ vs cited empirical DP_max $2^{-6.38}$ → gap = **3×**. This uses pen-and-paper real-analysis (Parseval + Cauchy-Schwarz) not formalized in Coq. The underlying Fourier vanishing premise IS machine-checked.
+**Result:** formula value $2^{-8}$ vs cited empirical DP_max $2^{-6.38}$ and R=1 witness DP $2^{-2}$: the formula sits *below* measured maxima, so no upper bound holds. The underlying Fourier vanishing premise IS machine-checked.
 
 ### 2. First Machine-Checked Fourier Vanishing Proof
 
@@ -38,9 +38,9 @@ All 15 non-trivial Fourier coefficients computed via Coq `vm_compute` + `reflexi
 | Serpent | 8-bit | ✓ Yes | 2⁻⁴ per S-box |
 | HIGHT | 4-bit | ✓ Yes | 2⁻² per S-box |
 | AES | 8-bit | ✓ Yes | 2⁻⁴ per S-box |
-| Camellia | 4-bit | ✗ No | Method inconclusive |
+| Camellia-s1 | 8-bit | ✓ Yes | 2⁻⁶⁴ formula value (average-case note, not a per-input bound) |
 
-12/13 tested S-boxes exhibit Fourier vanishing. Widely applicable to common SPN designs.
+13/13 tested S-boxes exhibit Fourier vanishing (as coded, the check holds for every bijection).
 
 ### 4. Reproducible Artifact Suite
 
@@ -99,7 +99,7 @@ Additional evidence:
 * `tests/test_integral.py` — integral attack analysis
 * `tests/test_invariant.py` — invariant subspace search
 * `tests/test_hull_bound.py` — spectral hull bound verification (8 tests)
-* `tests/test_hull_bound_general.py` — generalizer across 6 ciphers (10 tests)
+* `tests/test_hull_bound_general.py` — generalizer across 13 S-boxes (17 tests)
 * `coq/quartet_hull_bound.v` — spectral hull framework (machine-checked Fourier vanishing; derivation uses pen-and-paper math)
 * `coq/mode5_fcf.v` — Mode 5 FPE hybrid proof
 

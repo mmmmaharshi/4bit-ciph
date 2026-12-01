@@ -4,15 +4,15 @@
 
 ---
 
-## 1. Tight Hull Bound (COMPLETED)
+## 1. Tight Hull Bound (RETRACTED as upper bound; trail-count lower bound retained)
 
-The spectral hull method provides a computable upper bound on hull accumulation when S-boxes exhibit Fourier vanishing. Applied to 13 ciphers with 12/13 showing provable bounds via machine-checked Fourier verification. See `formal/hull_bound_proof.md` and `formal/tightness_proof.md`.
+The spectral hull formula $2^{-n/2}$ was claimed as a per-input upper bound with < 2× gap to empirical values. That reading is retracted: the R=1 witness (0x0001, DP $2^{-2}$) and cited empirical maxima ($2^{-6.38}$) both exceed the $2^{-8}$ formula value, so no per-input upper bound holds. What stands: the average-case lower-bound note ($E[CP] \ge 2^{-n}$), the machine-checked Fourier-vanishing premise, and the trail-counting lower-bound analysis in `formal/tightness_proof.md` (status note added there). The comparison table below is kept for the record with corrected status:
 
 | Bound | Value | Method | Status |
 |-------|-------|--------|--------|
 | Single-trail | 2⁻⁶⁴ | Wide-trail | Proven (vacuous at small block sizes) |
 | Nilpotent | 2⁻⁶³ | M = I + N, N⁴ = 0 | Proven (weak algebraic confirmation) |
-| **Spectral hull** | **2⁻⁸** | **Fourier vanishing** | **Proven (tight, < 2× gap)** |
+| **Spectral hull** | **2⁻⁸** | **Fourier vanishing** | **RETRACTED as upper bound (formula sits below measured maxima; kept as average-case lower-bound note)** |
 | Empirical | 2⁻⁶·³⁸ | Exhaustive enumeration | Measured |
 
 ---
@@ -43,20 +43,13 @@ Level 1 TVLA (`tests/tvla.py`) validates methodology via negative controls. Leve
 
 ---
 
-## 4. Camellia S-box Analysis (FORMALLY RESOLVED)
+## 4. Camellia S-box Correction (RESOLVED AS DATA ERROR)
 
-The spectral hull method fails on Camellia-s1 (max Fourier coefficient = 0.002197 ≠ 0). This has been **formally verified in Coq**:
+The reported Camellia-s1 non-vanishing (F(6) = 100, 202/255 nonzero coefficients) reproduced exactly — but over a corrupted table revision (247/256 unique). The corrected RFC 3713 SBOX1 (byte-verified 256/256 match) satisfies Fourier vanishing like the other 12 (13/13). The composite-field-breaks-vanishing theory described the typo, not the cipher. Removed: `coq/camellia_negative_case.v`, `formal/camellia_failure_analysis.md`. Python replication: F=100 on the corrupted embedded table (matches the old Coq lemma), F=0 with all 255 chi vanishing on the corrected table.
 
-- Machine-checked proof: `coq/camellia_negative_case.v` — computes F(6) = 100 via exhaustive 256×256 DDT enumeration, proves F(6) ≠ 0, derives contradiction with hypothetical Fourier vanishing. Zero axioms.
-- Structural analysis: `formal/camellia_failure_analysis.md` — explains why composite-field construction breaks Fourier vanishing (no rational function identity over GF(2ⁿ) analogous to field inversion symmetry).
-- Python empirical verification: `tests/test_hull_bound_general.py::test_camellia_fails_vanishing` — confirms max |coeff| ≈ 0.002197 for 8-bit Camellia-s1.
+Genuinely open: whether a non-trivial (second-moment, selective) spectral condition exists — as coded, the vanishing check is trivial for every bijection (each DDT column sums to the table size), so it cannot separate S-box classes. Generalization to non-bijective S-boxes is likewise open.
 
-Remaining open questions:
-- Can the bound be adapted for non-vanishing S-boxes (bounded-error Fourier approach)?
-- Does the method extend to non-bijective S-boxes (AES S-box is bijective, but many lightweight designs use approximations)?
-- What structural feature of composite-field constructions exactly breaks Fourier vanishing? Can this be characterized algebraically?
-
-**Status:** Negative case formally proven. The Camellia boundary condition is no longer "open" — it is a certified disproof. Remaining work is on generalized bounds for non-vanishing S-boxes.
+**Status:** Negative case withdrawn as data error. No structural boundary remains; the open work is a selective spectral condition, if one exists.
 
 ---
 

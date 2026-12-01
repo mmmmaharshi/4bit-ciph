@@ -122,3 +122,36 @@ def test_search_finds_invertible_candidate_quickly():
             found = m
             break
     assert found is not None
+
+
+def main() -> int:
+    test_identity_is_invertible()
+    print("  [OK] identity is invertible")
+    test_duplicate_rows_are_singular()
+    print("  [OK] duplicate rows are singular")
+    test_zero_row_is_singular()
+    print("  [OK] zero row is singular")
+    test_apply_identity_is_passthrough()
+    print("  [OK] apply identity is passthrough")
+    test_nibble_weight_literal()
+    print("  [OK] nibble weight literal")
+    test_xor_cost_literal()
+    print("  [OK] xor cost literal")
+    test_screen_min_identity_is_two()
+    print("  [OK] screen min identity is two")
+    test_search_is_deterministic_for_fixed_seed()
+    print("  [OK] search deterministic for fixed seed")
+    test_circulant_rows_are_rotates_with_uniform_weight()
+    print("  [OK] circulant rows are rotates")
+    test_invert16_roundtrips_through_apply()
+    print("  [OK] invert16 roundtrips")
+    test_ticket7_candidate_screen_min_w3_is_eight()
+    print("  [OK] candidate screen min w3 is eight")
+    test_search_finds_invertible_candidate_quickly()
+    print("  [OK] search finds candidate quickly")
+    print("PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -68,3 +68,20 @@ def test_exact_branch_number_is_eight():
     # (7+1 by invertibility, 8+1 and up), so the true minimum is 8.
     proof = prove_branch_number()
     assert proof["min"] == 8
+
+
+def main() -> int:
+    test_c_matches_python_on_identity_k1()
+    print("  [OK] C matches Python on identity k=1")
+    test_c_matches_python_screen_on_candidate_k2()
+    print("  [OK] C matches Python screen on candidate k<=2")
+    test_witness_rechecks_through_apply16()
+    print("  [OK] witness rechecks through apply16")
+    test_exact_branch_number_is_eight()
+    print("  [OK] exact branch number is eight")
+    print("PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

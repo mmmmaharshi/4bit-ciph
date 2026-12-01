@@ -23,6 +23,10 @@ import time
 
 N = 16  # nibbles in a 64-bit state
 
+# T7 candidate: weight-7 circulant first-row support (seed 20261201 search).
+# Single source of truth for the support literal (tests/wrappers import this).
+T7_SUPPORT = [1, 2, 4, 9, 10, 13, 14]
+
 
 def random_sparse_matrix(
     rng: random.Random, n: int = N, row_weight: int = 3

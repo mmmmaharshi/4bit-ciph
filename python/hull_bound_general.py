@@ -1,10 +1,10 @@
 """
 General Spectral Hull Bound Checker.
 
-Checks whether the spectral hull bound applies to any S-box.
-The hull bound P_hull <= 2^{-n/2} holds if and only if the S-box
-differential distribution has vanishing Fourier coefficients for all
-non-trivial characters.
+Checks whether the Fourier-vanishing premise holds for any S-box.
+Vanishing is an average-case note on Hull mass (E[CP] >= 2^{-n}), never a
+per-input upper bound: see the R=1 witness (0x0001, DP 2^-2 = 0.25,
+64x over the 2^-8 formula value) documented in tests/test_hull_scope.py.
 
 This module is parameterized over the S-box and can be used to check
 the hull bound for any SPN cipher.

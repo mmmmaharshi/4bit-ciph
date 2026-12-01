@@ -7,7 +7,7 @@ Machine-checked proofs and mathematical derivations supporting the spectral hull
 | File | Content |
 |------|---------|
 | `hull_bound_proof.md` | General theorem: P_hull ≤ 2^{-n/2} for S-boxes with Fourier vanishing |
-| `tightness_proof.md` | Lower bound proof: gap < 2× between upper and empirical bounds |
+| `tightness_proof.md` | Trail-counting lower-bound analysis; upper-bound reading retracted (status note in file) |
 | `present_hull_bound.md` | Application to PRESENT: ISO-standardized cipher with Fourier-vanishing premise machine-checked; hull bound derived via standard real-analysis |
 
 ## Coq Proofs (Zero Axioms, Coq 8.18)

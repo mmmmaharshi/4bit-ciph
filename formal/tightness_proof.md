@@ -1,5 +1,7 @@
 # Tightness Analysis for the Spectral Hull Bound
 
+> **Status note (retraction of the upper-bound reading).** This document's "upper bound $P_{hull} \le 2^{-n/2}$" does not hold per input: the R=1 witness (0x0001, DP $2^{-2}$) and cited empirical maxima ($2^{-6.38}$) both exceed the $2^{-8}$ formula value. The trail-counting **lower-bound** analysis below is retained as-is; the "gap < 2×" framing that treats the formula as an upper bound is withdrawn. See `formal/hull_bound_proof.md` (scope note) and `formal/future_work.md` §1.
+
 **Author:** Mano H. | 2026
 
 ## Abstract
